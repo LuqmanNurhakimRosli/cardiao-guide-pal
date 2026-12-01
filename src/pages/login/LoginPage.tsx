@@ -28,9 +28,20 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
     if (signInError) {
       setError("Sign-in failed. Check your email and password.");
+      setSubmitting(false);
+      return;
+    }
+    // Only accounts given a clinician role by the project team may use the CDSS.
+    const role = (data.user?.app_metadata as { role?: string } | undefined)?.role;
+    if (role !== "clinician" && role !== "admin") {
+      await supabase.auth.signOut();
+      setError("This account does not have clinician access. Ask the project team to enable it.");
       setSubmitting(false);
       return;
     }

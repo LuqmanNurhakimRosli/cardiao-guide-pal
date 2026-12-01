@@ -27,7 +27,17 @@ Audit events cannot be edited or deleted from the app.
 - **Authentication → Sign In / Providers → Email**: keep Email enabled, turn **off** "Allow new users to sign up".
 - **Authentication → Users → Add user → Create new user**: one account per clinician (email + password,
   tick "Auto Confirm User").
+- **Give each account the clinician role** (SQL Editor). Without it the account cannot sign in to the app
+  or read any data, even if someone creates an account through the Supabase API:
+  ```sql
+  UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"role":"clinician"}'
+  WHERE email = 'clinician@example.com';
+  ```
+  The clinician must sign out and in again after this.
 - The audit log shows each clinician's email; the stored ID is their Supabase user ID.
+
+**Already ran `setup.sql` before 2026-12-01 10:30 pm?** Also run
+`supabase/migrations/20261201010000_clinician_role.sql` once (it adds the role check).
 
 ## 4. Check
 `npm run dev`, open http://localhost:8080 → you are sent to `/login` → sign in → Patients list loads.

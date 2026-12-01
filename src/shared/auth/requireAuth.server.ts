@@ -38,13 +38,21 @@ export async function verifyBearer(authHeader: string | null): Promise<Session |
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
 
+  // A valid Supabase account is not enough: only accounts the project team has given a
+  // clinician role (app_metadata, writable only with the service role / dashboard) get in.
   const appMeta = (claims.app_metadata ?? {}) as { role?: unknown };
+  const role = typeof appMeta.role === "string" ? appMeta.role : null;
+  if (!role || !CLINICAL_ROLES.has(role)) return null;
+
   return {
     user: {
       userId: claims.sub,
       email: typeof claims.email === "string" ? claims.email : null,
-      role: typeof appMeta.role === "string" ? appMeta.role : null,
+      role,
     },
     db,
   };
 }
+
+/** Roles allowed to use the CDSS. Mirrors public.is_clinician() in the database. */
+export const CLINICAL_ROLES = new Set(["clinician", "admin"]);
