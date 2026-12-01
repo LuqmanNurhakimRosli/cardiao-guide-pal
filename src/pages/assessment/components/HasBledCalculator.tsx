@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { hasBled, type HasBledInputs } from "@/shared/cdss/engine";
+import { hasBled, type HasBledInputs } from "@/shared/cdss/rules/hasBled";
+import { hasBled as referenceHasBled } from "@/shared/cdss/afcare-rules";
+import { toRuleInput } from "@/shared/cdss/engine";
 import type { Patient } from "@/shared/cdss/types";
 import type { ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
 import { CheckCircle2, PencilLine, Info, AlertTriangle } from "lucide-react";
@@ -17,39 +19,31 @@ interface Props {
   onOpenModal?: () => void;
 }
 
-/** Compute EMR-derived defaults for HAS-BLED items (with origin info). */
+/**
+ * EMR-derived defaults for HAS-BLED items, using the same definitions as the engine (L-03):
+ * H = latest SBP >160, A = creatinine >200 µmol/L, L = warfarin with TTR <60%, E = age >65.
+ */
 function emrDerive(p: Patient) {
-  const out: Partial<Record<keyof HasBledInputs, boolean>> = {};
-  const fromEmr: Partial<Record<keyof HasBledInputs, true>> = {};
-
-  const m = /^(\d+)\s*\/\s*(\d+)$/.exec(p.vitals?.bp_latest ?? "");
-  if (m) {
-    out.hypertension = Number(m[1]) > 160;
-    fromEmr.hypertension = true;
-  }
-  if (p.labs?.creatinine != null) {
-    out.abnormalRenal = p.labs.creatinine >= 200;
-    fromEmr.abnormalRenal = true;
-  }
-  if (typeof p.comorbidities?.stroke === "boolean") {
-    out.stroke = p.comorbidities.stroke;
-    fromEmr.stroke = true;
-  }
-  if (typeof p.age === "number") {
-    out.elderly = p.age > 65;
-    fromEmr.elderly = true;
-  }
-  const inr = p.labs?.inr_history ?? [];
-  if (inr.length >= 3) {
-    const inRange = inr.filter((v) => v >= 2 && v <= 3).length;
-    out.labileINR = inRange / inr.length < 0.6;
-    fromEmr.labileINR = true;
-  }
-  const meds = p.medications ?? [];
-  if (meds.some((md) => /aspirin|clopidogrel|nsaid|ibuprofen|naproxen/i.test(md.name))) {
-    out.drugs = true;
-    fromEmr.drugs = true;
-  }
+  const input = toRuleInput(p, p.encounter?.clinic_date ?? new Date().toISOString().slice(0, 10));
+  const hb = referenceHasBled(input);
+  const b = hb.breakdown;
+  const unknown = new Set(hb.unknown);
+  const out: Partial<Record<keyof HasBledInputs, boolean>> = {
+    hypertension: b["Hypertension (SBP >160)"] > 0,
+    abnormalRenal: b["Abnormal renal"] > 0,
+    stroke: b["Stroke"] > 0,
+    labileINR: b["Labile INR (TTR <60%)"] > 0,
+    elderly: b["Elderly >65"] > 0,
+    drugs: b["Drugs (antiplatelet/NSAID)"] > 0,
+  };
+  const fromEmr: Partial<Record<keyof HasBledInputs, true>> = {
+    ...(!unknown.has("Hypertension (no SBP)") && { hypertension: true }),
+    ...(!unknown.has("Abnormal renal (no creatinine)") && { abnormalRenal: true }),
+    ...(typeof p.comorbidities?.stroke === "boolean" && { stroke: true }),
+    ...(!unknown.has("Labile INR (insufficient INR readings)") && { labileINR: true }),
+    elderly: true,
+    drugs: true,
+  };
   return { out, fromEmr };
 }
 

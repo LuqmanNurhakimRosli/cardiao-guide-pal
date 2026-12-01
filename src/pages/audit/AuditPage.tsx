@@ -49,6 +49,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
       "MRN",
       "Visit_ID",
       "Clinician_ID",
+      "Clinician_Email",
       "Alert_ID",
       "Alert_Title",
       "Action",
@@ -58,10 +59,11 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
       "Defer_Until",
       "Med_Change_Drug",
       "Med_Change_NewDose",
+      "CHA2DS2_VASc",
       "CHA2DS2_VA",
       "HAS_BLED",
       "CrCl_mL_min",
-      "PINRR_pct",
+      "TTR_pct",
       "Research_Window",
       "Engine_Version",
       "Rule_Version",
@@ -74,6 +76,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
       `"${a.mrn ?? ""}"`,
       `"${a.visit_id ?? ""}"`,
       `"${a.clinician_id ?? ""}"`,
+      `"${a.clinician_email ?? ""}"`,
       `"${a.alert_id}"`,
       `"${(a.alert_title || "").replace(/"/g, '""')}"`,
       `"${a.action}"`,
@@ -83,10 +86,11 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
       `"${a.defer_until ?? ""}"`,
       `"${a.med_change?.name ?? ""}"`,
       `"${a.med_change?.new_dose ?? ""}"`,
-      `"${a.snapshot?.cha2ds2va ?? a.snapshot?.cha2ds2vasc ?? ""}"`,
+      `"${a.snapshot?.cha2ds2vasc ?? ""}"`,
+      `"${a.snapshot?.cha2ds2va ?? ""}"`,
       `"${a.snapshot?.hasbled ?? ""}"`,
       `"${a.snapshot?.clcr ?? ""}"`,
-      `"${a.snapshot?.pinrr ?? ""}"`,
+      `"${a.snapshot?.ttr ?? ""}"`,
       `"${a.research_window ?? ""}"`,
       `"${a.engine_version ?? ""}"`,
       `"${a.rule_version ?? ""}"`,
@@ -215,8 +219,8 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
                         <div className="font-semibold text-foreground">{a.alert_title}</div>
                         {a.snapshot?.cha2ds2va != null && (
                           <div className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                            CHA₂DS₂-VA: {a.snapshot.cha2ds2va} · CrCl: {a.snapshot.clcr ?? "—"}{" "}
-                            mL/min
+                            CHA₂DS₂-VASc: {a.snapshot.cha2ds2vasc ?? "—"} · CrCl:{" "}
+                            {a.snapshot.clcr ?? "—"} mL/min
                           </div>
                         )}
                       </td>
@@ -266,7 +270,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
                         </span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-muted-foreground">
-                        {a.clinician_id ?? "DR-CAR-01"}
+                        {a.clinician_email ?? a.clinician_id ?? "—"}
                       </td>
                     </tr>
                   ))}

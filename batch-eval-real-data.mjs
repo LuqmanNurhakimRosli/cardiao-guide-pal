@@ -3,7 +3,7 @@ import path from "path";
 import { evaluate } from "./src/shared/cdss/engine.js";
 
 const realPatients = JSON.parse(
-  fs.readFileSync("./src/shared/data/real_patients_2024.json", "utf8"),
+  fs.readFileSync("./data/hasa/real_patients_2024.json", "utf8"),
 );
 
 console.log(`\n========================================================`);

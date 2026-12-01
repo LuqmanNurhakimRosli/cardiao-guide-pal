@@ -2,7 +2,7 @@ import type { Patient, CdssAlert } from "../types";
 import { buildAlert } from "./alertBuilder";
 
 /**
- * Structured missing-data detection with order prompts for clinicians.
+ * Missing weight / creatinine reminders (CrCl inputs). Comorbidity reminders live in afcare-rules (L-09).
  */
 export function detectMissingData(p: Patient): CdssAlert[] {
   const out: CdssAlert[] = [];
@@ -51,48 +51,6 @@ export function detectMissingData(p: Patient): CdssAlert[] {
           reason: "No creatinine result",
           clinical_impact: "Cannot compute CrCl; DOAC dose safety uncertain.",
           action_required: "Order Renal Profile / Serum Creatinine.",
-          manual_entry_allowed: true,
-        },
-      }),
-    );
-  }
-
-  if (p.comorbidities?.vascular == null) {
-    out.push(
-      buildAlert({
-        id: "vascular-unknown",
-        severity: "reminder",
-        category: "data",
-        group: "Missing Data",
-        title: "Vascular disease status undocumented",
-        detail: "Vascular disease status affects CHA₂DS₂-VA scoring (+1 point).",
-        rationale: [
-          "No prior myocardial infarction, peripheral artery disease, or aortic plaque documented.",
-        ],
-        supporting_values: {
-          reason: "Vascular disease not documented",
-          clinical_impact: "May under-score stroke risk.",
-          action_required: "Confirm via history/imaging and record status.",
-          manual_entry_allowed: true,
-        },
-      }),
-    );
-  }
-
-  if (p.comorbidities?.chf == null) {
-    out.push(
-      buildAlert({
-        id: "chf-unknown",
-        severity: "reminder",
-        category: "data",
-        group: "Missing Data",
-        title: "Heart Failure (CHF) status undocumented",
-        detail: "Heart failure status affects CHA₂DS₂-VA scoring (+1 point).",
-        rationale: ["No documentation of clinical heart failure or LV ejection fraction."],
-        supporting_values: {
-          reason: "Heart failure not documented",
-          clinical_impact: "May under-score stroke risk.",
-          action_required: "Confirm via clinical history / echo and record status.",
           manual_entry_allowed: true,
         },
       }),

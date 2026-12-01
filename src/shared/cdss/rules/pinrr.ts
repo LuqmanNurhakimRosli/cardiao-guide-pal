@@ -1,1 +1,0 @@
-export { pinrr } from "../pinrr";

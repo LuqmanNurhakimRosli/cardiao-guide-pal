@@ -78,7 +78,13 @@
         "value": 8.2,
         "date": "2026-08-20"
       },
-      "inr_results": []
+      "inr_results": [],
+      "egfr": 33,
+      "egfr_record": {
+        "value": 33,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-20"
+      }
     },
     "comorbidities": {
       "chf": false,
@@ -193,7 +199,13 @@
           "value": 3.8,
           "date": "2026-08-20"
         }
-      ]
+      ],
+      "egfr": 58,
+      "egfr_record": {
+        "value": 58,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-15"
+      }
     },
     "comorbidities": {
       "chf": true,
@@ -266,6 +278,12 @@
       "hba1c_record": {
         "value": 5.9,
         "date": "2026-08-18"
+      },
+      "egfr": 26,
+      "egfr_record": {
+        "value": 26,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-18"
       }
     },
     "comorbidities": {
@@ -333,6 +351,12 @@
       "creatinine_record": {
         "value": 95,
         "unit": "umol/L",
+        "date": "2026-07-15"
+      },
+      "egfr": 74,
+      "egfr_record": {
+        "value": 74,
+        "unit": "mL/min/1.73m²",
         "date": "2026-07-15"
       }
     },
@@ -407,6 +431,12 @@
       "hba1c_record": {
         "value": 7.4,
         "date": "2026-08-22"
+      },
+      "egfr": 28,
+      "egfr_record": {
+        "value": 28,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-22"
       }
     },
     "comorbidities": {
@@ -426,7 +456,7 @@
     "sex": "female",
     "ethnicity": "Malay",
     "nationality": "Malaysian",
-    "clinic_location": "PCM Clinic",
+    "clinic_location": "INR Clinic",
     "encounter": {
       "visit_id": "VIS-2026-006",
       "clinic_date": "2026-08-26",
@@ -484,7 +514,13 @@
           "value": 2.4,
           "date": "2026-08-10"
         }
-      ]
+      ],
+      "egfr": 60,
+      "egfr_record": {
+        "value": 60,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-10"
+      }
     },
     "comorbidities": {
       "chf": false,
@@ -547,6 +583,12 @@
         "value": 105,
         "unit": "umol/L",
         "date": "2026-07-20"
+      },
+      "egfr": 65,
+      "egfr_record": {
+        "value": 65,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-07-20"
       }
     },
     "comorbidities": {
@@ -563,7 +605,7 @@
     "sex": "female",
     "ethnicity": "Chinese",
     "nationality": "Malaysian",
-    "clinic_location": "Family Medicine Clinic",
+    "clinic_location": "INR Clinic",
     "encounter": {
       "visit_id": "VIS-2026-008",
       "clinic_date": "2026-08-26",
@@ -652,7 +694,13 @@
           "value": 2.1,
           "date": "2026-08-22"
         }
-      ]
+      ],
+      "egfr": 43,
+      "egfr_record": {
+        "value": 43,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-12"
+      }
     },
     "comorbidities": {
       "chf": false,
@@ -726,6 +774,12 @@
       "hba1c_record": {
         "value": 6.5,
         "date": "2026-08-01"
+      },
+      "egfr": 83,
+      "egfr_record": {
+        "value": 83,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-01"
       }
     },
     "comorbidities": {
@@ -795,6 +849,12 @@
         "value": 85,
         "unit": "umol/L",
         "date": "2026-08-15"
+      },
+      "egfr": 59,
+      "egfr_record": {
+        "value": 59,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-15"
       }
     },
     "comorbidities": {
@@ -863,6 +923,12 @@
         "value": 92,
         "unit": "umol/L",
         "date": "2026-08-10"
+      },
+      "egfr": 74,
+      "egfr_record": {
+        "value": 74,
+        "unit": "mL/min/1.73m²",
+        "date": "2026-08-10"
       }
     },
     "comorbidities": {
@@ -930,6 +996,12 @@
       "creatinine_record": {
         "value": 100,
         "unit": "umol/L",
+        "date": "2026-08-14"
+      },
+      "egfr": 72,
+      "egfr_record": {
+        "value": 72,
+        "unit": "mL/min/1.73m²",
         "date": "2026-08-14"
       }
     },

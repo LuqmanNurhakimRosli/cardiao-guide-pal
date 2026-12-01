@@ -1,6 +1,8 @@
 import { Button } from "@/shared/components/ui/button";
 import type { Patient } from "@/shared/cdss/types";
 import type { ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
+import { hasBled as referenceHasBled, latestBp, oacDecision } from "@/shared/cdss/afcare-rules";
+import { toRuleInput } from "@/shared/cdss/engine";
 import {
   ShieldAlert,
   AlertTriangle,
@@ -42,6 +44,7 @@ export function Cha2ds2VaConfirmationModal({
   const dmActive = draft.diabetes ?? c.diabetes ?? false;
   const strokeActive = draft.stroke ?? c.stroke ?? false;
   const vascActive = draft.vascular ?? c.vascular ?? false;
+  const sex = draft.sex ?? patient.sex;
 
   const agePoints = age >= 75 ? 2 : age >= 65 ? 1 : 0;
   const computedScore =
@@ -50,10 +53,13 @@ export function Cha2ds2VaConfirmationModal({
     agePoints +
     (dmActive ? 1 : 0) +
     (strokeActive ? 2 : 0) +
-    (vascActive ? 1 : 0);
+    (vascActive ? 1 : 0) +
+    (sex === "female" ? 1 : 0);
 
   const displayScore = computedScore;
-  const highRisk = displayScore >= 2;
+  // L-01: sex-specific thresholds.
+  const decision = oacDecision(displayScore, sex);
+  const highRisk = decision === "recommended";
 
   const items = [
     {
@@ -109,6 +115,14 @@ export function Cha2ds2VaConfirmationModal({
       editable: true,
       onToggle: () => setField?.("vascular", !vascActive),
     },
+    {
+      id: "sex" as const,
+      label: `Sex category (female) — ${sex}`,
+      active: sex === "female",
+      points: sex === "female" ? "+1" : "0",
+      source: draft.sex !== undefined ? "Clinician" : "EMR",
+      editable: false,
+    },
   ];
 
   return (
@@ -118,7 +132,7 @@ export function Cha2ds2VaConfirmationModal({
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-5 text-[var(--clinical-alert)]" />
             <h2 className="text-base font-bold text-foreground">
-              CHA₂DS₂-VA Stroke Risk Assessment
+              CHA₂DS₂-VASc Stroke Risk Assessment
             </h2>
           </div>
           <span
@@ -128,12 +142,19 @@ export function Cha2ds2VaConfirmationModal({
                 : "bg-muted text-muted-foreground border-border"
             }`}
           >
-            Score: {displayScore} ({highRisk ? "High Risk ≥2" : "Low Risk"})
+            Score: {displayScore} (
+            {decision === "recommended"
+              ? "OAC recommended"
+              : decision === "consider"
+                ? "OAC to consider"
+                : "OAC not indicated"}
+            )
           </span>
         </div>
 
         <p className="mb-2.5 text-xs text-muted-foreground leading-relaxed">
-          Verify and adjust patient stroke risk factors. You can toggle criteria directly below to update the clinical score in real-time.
+          Verify and adjust patient stroke risk factors. You can toggle criteria directly below to
+          update the clinical score in real-time.
         </p>
 
         {/* Interactive Checklist */}
@@ -165,7 +186,9 @@ export function Cha2ds2VaConfirmationModal({
                 </span>
                 <span className="text-xs">{it.label}</span>
               </div>
-              <span className={`text-xs font-semibold ${it.active ? "text-primary" : "text-muted-foreground/60"}`}>
+              <span
+                className={`text-xs font-semibold ${it.active ? "text-primary" : "text-muted-foreground/60"}`}
+              >
                 {it.active ? (it.points ?? "+1") : "No (0)"}
               </span>
             </label>
@@ -178,14 +201,20 @@ export function Cha2ds2VaConfirmationModal({
               <AlertTriangle className="size-3.5" /> Anticoagulation Indicated
             </p>
             <p className="mt-0.5 text-muted-foreground text-[11px]">
-              Guideline recommendation: Oral anticoagulation (DOAC preferred) is recommended for stroke prevention.
+              Guideline recommendation: Oral anticoagulation (DOAC preferred) is recommended for
+              stroke prevention.
             </p>
           </div>
         )}
 
         <div className="flex justify-between items-center pt-2 border-t border-border">
           {onResetToEmr ? (
-            <Button variant="ghost" size="sm" onClick={onResetToEmr} className="text-xs h-8 text-muted-foreground hover:text-foreground">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onResetToEmr}
+              className="text-xs h-8 text-muted-foreground hover:text-foreground"
+            >
               <RotateCcw className="mr-1.5 size-3.5" /> Reset to EMR
             </Button>
           ) : (
@@ -222,18 +251,25 @@ export function HasBledConfirmationModal({
 }: HasBledModalProps) {
   if (!open) return null;
 
-  const bp = patient.vitals?.bp_latest ?? "—";
-  const creatinine = patient.labs?.creatinine;
+  // EMR defaults use the engine's definitions (L-03): SBP >160, creatinine >200, TTR <60% on warfarin.
+  const ruleInput = toRuleInput(
+    patient,
+    patient.encounter?.clinic_date ?? new Date().toISOString().slice(0, 10),
+  );
+  const ref = referenceHasBled(ruleInput).breakdown;
+  const latestSbp = latestBp(ruleInput.bp_readings)?.sbp;
+  const bp = latestSbp ? `${latestSbp} mmHg` : "not recorded";
+  const creatinine = ruleInput.creatinine_umol_l;
   const age = draft.age ?? patient.age_at_encounter ?? patient.age;
 
-  const hbHtn = draft.hb_hypertension ?? (patient.vitals?.bp_latest ? Number(bp.split("/")[0]) > 160 : false);
-  const hbRenal = draft.hb_abnormalRenal ?? (creatinine ?? 0) >= 200;
+  const hbHtn = draft.hb_hypertension ?? ref["Hypertension (SBP >160)"] > 0;
+  const hbRenal = draft.hb_abnormalRenal ?? ref["Abnormal renal"] > 0;
   const hbLiver = draft.abnormalLiver ?? false;
   const hbStroke = draft.hb_stroke ?? patient.comorbidities?.stroke ?? false;
   const hbBleed = draft.bleedingHistory ?? false;
-  const hbInr = draft.hb_labileINR ?? false;
+  const hbInr = draft.hb_labileINR ?? ref["Labile INR (TTR <60%)"] > 0;
   const hbElderly = draft.hb_elderly ?? age > 65;
-  const hbDrugs = draft.hb_drugs ?? false;
+  const hbDrugs = draft.hb_drugs ?? ref["Drugs (antiplatelet/NSAID)"] > 0;
   const hbAlcohol = draft.alcohol ?? false;
 
   const computedScore =
@@ -253,14 +289,14 @@ export function HasBledConfirmationModal({
   const items = [
     {
       id: "hb_hypertension" as const,
-      label: `Hypertension (Latest SBP: ${bp})`,
+      label: `Hypertension (SBP >160; latest SBP: ${bp})`,
       active: hbHtn,
       source: "Vitals/EMR",
       onToggle: () => setField?.("hb_hypertension", !hbHtn),
     },
     {
       id: "hb_abnormalRenal" as const,
-      label: `Abnormal Renal (${creatinine ? `${creatinine} µmol/L` : "Normal"})`,
+      label: `Abnormal Renal (creatinine >200; ${creatinine != null ? `${Math.round(creatinine)} µmol/L` : "not recorded"})`,
       active: hbRenal,
       source: "Labs",
       onToggle: () => setField?.("hb_abnormalRenal", !hbRenal),
@@ -288,7 +324,7 @@ export function HasBledConfirmationModal({
     },
     {
       id: "hb_labileINR" as const,
-      label: "Labile INR (TTR <60% or PINRR <56%)",
+      label: "Labile INR (warfarin, TTR <60%)",
       active: hbInr,
       source: "Labs/Clinician",
       onToggle: () => setField?.("hb_labileINR", !hbInr),
@@ -338,7 +374,8 @@ export function HasBledConfirmationModal({
         </div>
 
         <p className="mb-2.5 text-xs text-muted-foreground leading-relaxed">
-          Verify and address reversible bleeding risk factors. Toggle any risk factors directly to update score:
+          Verify and address reversible bleeding risk factors. Toggle any risk factors directly to
+          update score:
         </p>
 
         {/* Interactive Checklist */}
@@ -384,13 +421,20 @@ export function HasBledConfirmationModal({
             <Info className="size-3.5 text-primary" /> Clinical Note:
           </p>
           <p className="mt-0.5 text-muted-foreground text-[11px] leading-relaxed">
-            A high HAS-BLED score is <strong>not a contraindication</strong> to anticoagulation. It indicates the need to identify and correct modifiable bleeding risk factors and schedule closer monitoring.
+            A high HAS-BLED score is <strong>not a contraindication</strong> to anticoagulation. It
+            indicates the need to identify and correct modifiable bleeding risk factors and schedule
+            closer monitoring.
           </p>
         </div>
 
         <div className="flex justify-between items-center pt-2 border-t border-border">
           {onResetToEmr ? (
-            <Button variant="ghost" size="sm" onClick={onResetToEmr} className="text-xs h-8 text-muted-foreground hover:text-foreground">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onResetToEmr}
+              className="text-xs h-8 text-muted-foreground hover:text-foreground"
+            >
               <RotateCcw className="mr-1.5 size-3.5" /> Reset to EMR
             </Button>
           ) : (

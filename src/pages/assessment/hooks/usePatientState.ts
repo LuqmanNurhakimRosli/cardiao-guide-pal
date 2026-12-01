@@ -96,6 +96,8 @@ export function mergePatient(p: Patient, i: ClinicianInputs): Patient {
   return {
     ...p,
     age: i.age ?? p.age,
+    // Rules use age at the encounter (L-11); a clinician correction replaces it.
+    age_at_encounter: i.age ?? p.age_at_encounter,
     sex: i.sex ?? p.sex,
     comorbidities: {
       ...p.comorbidities,
@@ -108,20 +110,9 @@ export function mergePatient(p: Patient, i: ClinicianInputs): Patient {
   };
 }
 
-/** Convert an API response into the legacy CdssResult shape used by the UI. */
+/** Server result, or the locally computed result if the API call failed. */
 function toResult(r: CdssRunResult, fallback: CdssResult): CdssResult {
-  if (!r.ok) return fallback;
-  return {
-    executed: r.executed,
-    hasAF: r.hasAF,
-    reason: r.reason,
-    clinicEligible: r.clinicEligible ?? true,
-    afEvidence: r.afEvidence ?? [],
-    afConfirmed: r.afConfirmed ?? null,
-    scores: r.scores ?? {},
-    alerts: r.alerts,
-    reminders: r.reminders,
-  };
+  return r.ok && r.cdss ? r.cdss : fallback;
 }
 
 export interface PatientStateApi {
@@ -129,7 +120,10 @@ export interface PatientStateApi {
   draft: ClinicianInputs;
   dirty: boolean;
   setField: <K extends keyof ClinicianInputs>(k: K, v: ClinicianInputs[K]) => void;
-  commitField: <K extends keyof ClinicianInputs>(k: K, v: ClinicianInputs[K]) => Promise<CdssResult>;
+  commitField: <K extends keyof ClinicianInputs>(
+    k: K,
+    v: ClinicianInputs[K],
+  ) => Promise<CdssResult>;
   reset: () => void;
   saveAndRecalculate: () => ClinicianInputs;
   mergedPatient: Patient;

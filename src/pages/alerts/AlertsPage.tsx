@@ -29,6 +29,12 @@ import type {
   ClinicianAction,
   CdssAlert,
 } from "@/shared/cdss/types";
+import { CLINICAL_RULES } from "@/shared/cdss/ruleManifest";
+import { parseBP } from "@/shared/cdss/rules/bloodPressure";
+import { alertTone } from "@/shared/cdss/alertTone";
+
+const CRCL_EGFR_TOOLTIP =
+  "CrCl and eGFR are different measures; DOAC doses use CrCl with actual body weight.";
 
 export interface QueuedAction {
   alertId: string;
@@ -47,8 +53,10 @@ export function AlertsPage({ current }: AlertsPageProps) {
   const { patient, cdss } = current;
   const navigate = useNavigate();
 
-  const actionableAlerts = cdss.alerts;
-  const missingDataReminders = cdss.reminders;
+  // U-03: reassessment is a reminder now, listed after all alerts but keeping its checklist + actions.
+  const REEVALUATION = "af-reevaluation-reassessment";
+  const actionableAlerts = [...cdss.alerts, ...cdss.reminders.filter((r) => r.id === REEVALUATION)];
+  const missingDataReminders = cdss.reminders.filter((r) => r.id !== REEVALUATION);
   const [picks, setPicks] = useState<Record<string, ClinicianAction | "">>({});
   const [picksMeta, setPicksMeta] = useState<Record<string, string>>({});
   const [checklist, setChecklist] = useState<Record<string, boolean>>({
@@ -107,10 +115,15 @@ export function AlertsPage({ current }: AlertsPageProps) {
     }
   };
 
-  const chadsScore = cdss.scores.cha2ds2va?.total ?? cdss.scores.cha2ds2vasc?.total ?? "—";
+  const chadsScore = cdss.scores.cha2ds2vasc?.total ?? "—";
+  const vascThreshold = `≥${CLINICAL_RULES.stroke.recommend[patient.sex]} ${patient.sex}`;
   const hasbledScore = cdss.scores.hasbled?.total ?? "—";
-  const clcrScore = cdss.scores.clcr ? `${cdss.scores.clcr} mL/min` : "—";
-  const pinrrScore = cdss.scores.pinrr != null ? `${cdss.scores.pinrr}%` : "—";
+  const clcrScore = cdss.scores.clcr != null ? `${cdss.scores.clcr} mL/min` : "—";
+  const ttr = cdss.scores.ttr;
+  const ttrText = ttr ? `${ttr.percent}%` : ttr === null ? "Insufficient INR" : "—";
+  const validBp = (patient.vitals.bp_readings ?? [])
+    .filter((r) => parseBP(r.value))
+    .sort((a, b) => b.date.localeCompare(a.date));
   const selectedCount = Object.values(picks).filter(Boolean).length;
   const isProcessDisabled = actionableAlerts.length > 0 && selectedCount === 0;
 
@@ -153,11 +166,13 @@ export function AlertsPage({ current }: AlertsPageProps) {
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7 text-xs">
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
               <span className="text-muted-foreground text-[10px] uppercase font-bold">
-                CHA₂DS₂-VA
+                CHA₂DS₂-VASc
               </span>
               <p className="text-base font-bold text-primary font-mono">
                 {chadsScore}{" "}
-                <span className="text-[10px] font-normal text-muted-foreground">(≥2)</span>
+                <span className="text-[10px] font-normal text-muted-foreground">
+                  ({vascThreshold})
+                </span>
               </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
@@ -171,31 +186,34 @@ export function AlertsPage({ current }: AlertsPageProps) {
                 <span className="text-[10px] font-normal text-muted-foreground">(≥3 high)</span>
               </p>
             </div>
-            <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
+            <div
+              className="rounded-lg bg-muted/30 p-2.5 border border-border/60"
+              title={CRCL_EGFR_TOOLTIP}
+            >
               <span className="text-muted-foreground text-[10px] uppercase font-bold">
-                eGFR (Lab)
-              </span>
-              <p className="text-base font-bold font-mono text-foreground">
-                {(patient.labs.egfr ?? patient.labs.egfr_record?.value)
-                  ? `${patient.labs.egfr ?? patient.labs.egfr_record?.value}`
-                  : "—"}
-                <span className="text-[9px] font-normal text-muted-foreground ml-1">mL/min</span>
-              </p>
-            </div>
-            <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
-                CrCl (Cockcroft)
+                CrCl (Cockcroft-Gault, mL/min) — used for DOAC dosing
               </span>
               <p className="text-base font-bold font-mono text-foreground">{clcrScore}</p>
+            </div>
+            <div
+              className="rounded-lg bg-muted/30 p-2.5 border border-border/60"
+              title={CRCL_EGFR_TOOLTIP}
+            >
+              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+                eGFR (lab, mL/min/1.73 m²)
+              </span>
+              <p className="text-base font-bold font-mono text-foreground">
+                {patient.labs.egfr_record?.value ?? "—"}
+              </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
               <span className="text-muted-foreground text-[10px] uppercase font-bold">
                 Blood Pressure
               </span>
               <p className="text-xs font-semibold text-foreground font-mono mt-1">
-                {patient.vitals.bp_latest ?? "—"}{" "}
+                {validBp[0]?.value ?? "—"}{" "}
                 <span className="text-muted-foreground font-normal">
-                  / {patient.vitals.bp_second ?? "—"}
+                  / {validBp[1]?.value ?? "—"}
                 </span>
               </p>
             </div>
@@ -209,9 +227,18 @@ export function AlertsPage({ current }: AlertsPageProps) {
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
               <span className="text-muted-foreground text-[10px] uppercase font-bold">
-                Warfarin PINRR
+                Warfarin TTR
               </span>
-              <p className="text-base font-bold font-mono text-foreground">{pinrrScore}</p>
+              <p
+                className={`text-base font-bold font-mono ${ttr && ttr.percent < CLINICAL_RULES.ttr.alertBelowPercent ? "text-orange-600" : "text-foreground"}`}
+              >
+                {ttrText}
+              </p>
+              {ttr && (
+                <p className="text-[9px] text-muted-foreground">
+                  Rosendaal, {ttr.count} INR, {ttr.days} days
+                </p>
+              )}
             </div>
           </div>
 
@@ -264,18 +291,26 @@ export function AlertsPage({ current }: AlertsPageProps) {
             <ul className="space-y-3">
               {actionableAlerts.map((al: CdssAlert) => {
                 const pick = picks[al.id];
-                const isReevaluationAlert = al.id === "af-reevaluation-reassessment";
+                const isReevaluationAlert = al.id === REEVALUATION;
+                const tone = alertTone(al);
 
                 return (
                   <li
                     key={al.id}
-                    className="rounded-xl border border-l-4 border-rose-500/30 border-l-rose-500 bg-card p-4 shadow-2xs space-y-3"
+                    className={`rounded-xl border border-l-4 p-4 shadow-2xs space-y-3 ${tone.card}`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="flex size-7 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 shrink-0 mt-0.5">
+                      <div
+                        className={`flex size-7 items-center justify-center rounded-lg bg-background shrink-0 mt-0.5 ${tone.text}`}
+                      >
                         <AlertTriangle className="size-4" />
                       </div>
                       <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-[10px] font-bold uppercase tracking-wider ${tone.text}`}
+                        >
+                          {tone.label}
+                        </p>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="text-sm font-bold text-foreground">{al.title}</h3>
                           {al.group && (
@@ -383,7 +418,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
                       {isReevaluationAlert ? (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <span className="text-xs font-bold text-foreground">
-                            Pilihan Tindakan:
+                            Select Decision Action:
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
                             {/* No Change Required */}
@@ -536,7 +571,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
         {missingDataReminders.length > 0 && (
           <div className="space-y-3 pt-2">
             <div className="flex items-center gap-2">
-              <Info className="size-4 text-amber-600" />
+              <Info className="size-4 text-sky-600" />
               <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Clinical Reminders & Suggested Orders ({missingDataReminders.length})
               </h2>
@@ -545,12 +580,12 @@ export function AlertsPage({ current }: AlertsPageProps) {
               {missingDataReminders.map((rem: CdssAlert) => (
                 <div
                   key={rem.id}
-                  className="rounded-xl border border-l-4 border-amber-500/30 border-l-amber-500 bg-card p-3.5 text-xs shadow-2xs space-y-1.5"
+                  className="rounded-xl border border-l-4 border-sky-500/30 border-l-sky-500 bg-sky-500/5 p-3.5 text-xs shadow-2xs space-y-1.5"
                 >
                   <p className="font-bold text-foreground">{rem.title}</p>
                   <p className="text-muted-foreground">{rem.detail}</p>
                   {rem.action?.prompt_order && (
-                    <div className="rounded-lg bg-amber-500/10 p-2 font-mono text-[11px] font-semibold text-amber-900 dark:text-amber-200 border border-amber-500/20">
+                    <div className="rounded-lg bg-sky-500/10 p-2 font-mono text-[11px] font-semibold text-sky-900 dark:text-sky-200 border border-sky-500/20">
                       📋 Order Prompt: {rem.action.prompt_order}
                     </div>
                   )}

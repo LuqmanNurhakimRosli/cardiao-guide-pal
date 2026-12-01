@@ -10,6 +10,8 @@ export type Database = {
     Tables: {
       cdss_audit_events: {
         Row: {
+          clinician_email: string | null;
+          defer_until: string | null;
           action: string | null;
           alert_id: string | null;
           alert_title: string | null;
@@ -36,6 +38,8 @@ export type Database = {
           visit_id: string;
         };
         Insert: {
+          clinician_email?: string | null;
+          defer_until?: string | null;
           action?: string | null;
           alert_id?: string | null;
           alert_title?: string | null;
@@ -62,6 +66,8 @@ export type Database = {
           visit_id: string;
         };
         Update: {
+          clinician_email?: string | null;
+          defer_until?: string | null;
           action?: string | null;
           alert_id?: string | null;
           alert_title?: string | null;
@@ -85,6 +91,33 @@ export type Database = {
           research_window?: string | null;
           rule_version?: string;
           snapshot?: Json;
+          visit_id?: string;
+        };
+        Relationships: [];
+      };
+      cdss_encounter_answers: {
+        Row: {
+          answer: string;
+          answered_at: string;
+          clinician_id: string;
+          patient_id: string;
+          question: string;
+          visit_id: string;
+        };
+        Insert: {
+          answer: string;
+          answered_at?: string;
+          clinician_id?: string;
+          patient_id: string;
+          question: string;
+          visit_id: string;
+        };
+        Update: {
+          answer?: string;
+          answered_at?: string;
+          clinician_id?: string;
+          patient_id?: string;
+          question?: string;
           visit_id?: string;
         };
         Relationships: [];
@@ -139,7 +172,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      save_encounter_answer: {
+        Args: {
+          p_patient_id: string;
+          p_visit_id: string;
+          p_mrn: string;
+          p_question: string;
+          p_answer: string;
+          p_engine_version: string;
+          p_rule_version: string;
+        };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

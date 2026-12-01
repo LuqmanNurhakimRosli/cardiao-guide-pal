@@ -5,6 +5,7 @@
 import type { Patient, CdssAlert } from "@/shared/cdss/types";
 import type { ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
 import { cdssConfig } from "@/shared/cdss/config";
+import { supabase } from "@/integrations/supabase/client";
 
 const BASE_URL = cdssConfig.apiBaseUrl;
 
@@ -30,11 +31,9 @@ export interface AnalyzeResponse {
   clinicEligible?: boolean;
   afEvidence?: import("@/shared/cdss/types").AfEvidence[];
   afConfirmed?: boolean | null;
-  scores?: {
-    cha2ds2vasc?: { total: number; breakdown: Record<string, number> };
-    clcr?: number;
-    pinrr?: number;
-  };
+  /** Full engine result (status, scores incl. TTR, questions, OAC decision, dose flag). */
+  cdss?: import("@/shared/cdss/types").CdssResult;
+  scores?: import("@/shared/cdss/types").CdssResult["scores"];
   alerts?: CdssAlert[];
   reminders?: CdssAlert[];
   /** Unified envelope fields (optional to stay backward compatible). */
@@ -62,9 +61,15 @@ export interface AnalyzeResponse {
 }
 
 export async function analyzePatient(body: AnalyzeRequest): Promise<AnalyzeResponse> {
+  // S-01: the API requires the signed-in clinician's session token.
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
   const res = await fetch(`${BASE_URL}/api/cdss/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(body),
   });
   if (!res.ok) {

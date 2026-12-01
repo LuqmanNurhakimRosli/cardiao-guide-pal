@@ -1,33 +1,38 @@
 /**
- * Engine orchestrator.
+ * Engine orchestrator (amendment v2, 2026-12-01).
  *
- * Composes pure rule modules from src/shared/cdss/rules/*.
- * Encapsulates CHA2DS2-VA (threshold >= 2), HAS-BLED alert integration,
- * dated observations, and anticoagulant precedence resolution.
+ * Order: clinic scope (C-01) → AF evidence → clinician AF confirmation (U-01) →
+ * corrected rules from afcare-rules.ts (L-01..L-12, R-01, R-02) merged with the unchanged
+ * modules (BP, HbA1c, weight/creatinine missing, reassessment reminder).
  */
-import type { Patient, CdssResult, AfEvidence } from "./types";
-import { isClinicEligible, clinicGateReason, ALLOWED_CLINICS } from "./rules/clinicGating";
+import type { CdssAlert, CdssResult, Patient, ScoreBreakdown } from "./types";
 import { detectAfEvidence } from "./rules/afDetection";
-import { cha2ds2va } from "./rules/cha2ds2vasc";
-import { creatinineClearance } from "./rules/cockcroftGault";
-import { evaluateBP } from "./rules/bloodPressure";
+import { evaluateBP, parseBP } from "./rules/bloodPressure";
 import { evaluateHbA1c } from "./rules/hba1c";
-import { evaluateAnticoagulants } from "./rules/anticoagulants";
 import { detectMissingData } from "./rules/missingData";
 import { buildAlert } from "./rules/alertBuilder";
-import { hasBled, evaluateHasBledAlert, type HasBledInputs } from "./rules/hasBled";
-import { CLINICAL_RULES } from "./ruleManifest";
+import {
+  RULES,
+  DRUGS,
+  clcrCockcroftGault,
+  clinicType,
+  findDrug,
+  fromEmrPatient,
+  hasDoseAlert,
+  runCorrectedRules,
+  sortAlerts,
+  type CdssAlert as RuleAlert,
+  type PatientInput,
+  type ScoreResult,
+} from "./afcare-rules";
 
-export { ALLOWED_CLINICS };
-export { cha2ds2va, cha2ds2vasc } from "./rules/cha2ds2vasc";
-export { creatinineClearance } from "./rules/cockcroftGault";
-export { hasBled, type HasBledInputs } from "./rules/hasBled";
+export const NOT_RUN_CLINIC_REASON = "Encounter not at Cardiology or INR Clinic — CDSS not run";
+export const AWAITING_CONFIRMATION_REASON = "CDSS not run — confirm AF to continue";
 
-export function detectAF(p: Patient): {
-  hasAF: boolean;
-  reasons: string[];
-  evidence: AfEvidence[];
-} {
+/** Reminders from detectMissingData() that already name the missing CrCl input. */
+const KEPT_MISSING_DATA = new Set(["weight-missing", "creatinine-missing"]);
+
+export function detectAF(p: Patient) {
   const evidence = detectAfEvidence(p);
   return {
     hasAF: evidence.length > 0,
@@ -37,170 +42,189 @@ export function detectAF(p: Patient): {
 }
 
 export interface EvaluateOptions {
-  /** null = awaiting clinician confirmation, true = confirmed, false = rejected */
+  /**
+   * Overrides the stored encounter answer. null = awaiting, true = confirmed, false = rejected.
+   * Omit to use patient.encounter_answers.af_confirmed.
+   */
   afConfirmed?: boolean | null;
-  /** Optional clinician inputs for HAS-BLED or manual overrides */
-  hasBledInputs?: HasBledInputs;
   indexDate?: string;
 }
 
-export function evaluate(p: Patient, opts: EvaluateOptions = {}): CdssResult {
-  const afConfirmed = opts.afConfirmed ?? null;
-  const indexDate = opts.indexDate ?? p.encounter?.clinic_date ?? "2026-08-26";
+/** Drop unparseable BP readings such as "/" so no rule counts them (L-03, D-02). */
+function withValidBp(p: Patient): Patient {
+  const valid = (v?: string) => (v && parseBP(v) ? v : undefined);
+  return {
+    ...p,
+    vitals: {
+      ...p.vitals,
+      bp_latest: valid(p.vitals?.bp_latest),
+      bp_second: valid(p.vitals?.bp_second),
+      bp_readings: p.vitals?.bp_readings?.filter((r) => parseBP(r.value)),
+    },
+  };
+}
+
+/** Patient → reference rule input. Creatinine is normalised to µmol/L. */
+export function toRuleInput(p: Patient, indexDate: string): PatientInput {
+  const cr =
+    p.labs?.creatinine_record ??
+    (p.labs?.creatinine != null
+      ? { value: p.labs.creatinine, unit: p.labs.creatinine_unit ?? "umol/L" }
+      : undefined);
+  const creatinineUmol = cr ? (cr.unit === "mg/dL" ? cr.value * 88.4 : cr.value) : undefined;
+
+  return fromEmrPatient({
+    ...p,
+    encounter: { ...p.encounter, clinic_date: p.encounter?.clinic_date ?? indexDate },
+    labs: {
+      ...p.labs,
+      creatinine_record: creatinineUmol != null ? { value: creatinineUmol } : undefined,
+      creatinine: undefined,
+    },
+    valve_confirmation: p.encounter_answers?.valve_confirmation ?? null,
+    af_symptoms_persistent: p.encounter_answers?.af_symptoms_persistent ?? null,
+  });
+}
+
+function score(s: ScoreResult, calculatedAt: string): ScoreBreakdown {
+  return { ...s, source: "auto", calculated_at: calculatedAt };
+}
+
+const reassessmentReminder = (): CdssAlert =>
+  buildAlert({
+    id: "af-reevaluation-reassessment",
+    severity: "reminder",
+    category: "stroke-risk",
+    group: "General",
+    title: "Reevaluation and Reassessment",
+    detail:
+      "Please reassess the patient’s risk factors and comorbidities, stroke and bleeding risks, AF symptoms, rate/rhythm control, and current management at the next appointment.",
+    rationale: [
+      "Patient has confirmed Atrial Fibrillation.",
+      "Routine dynamic reassessment is required to detect evolving stroke/bleeding risks and optimize therapy.",
+    ],
+    guideline: "ESC 2024 AF Guidelines",
+    recommendation:
+      "Reassess risk factors, stroke/bleeding risks, AF rate/rhythm control, and update ongoing management plan.",
+    priority: RULES.priority.reassessment,
+    action: { kind: "review" },
+  });
+
+export function evaluate(patient: Patient, opts: EvaluateOptions = {}): CdssResult {
+  const p = withValidBp(patient);
+  const indexDate =
+    opts.indexDate ?? p.encounter?.clinic_date ?? new Date().toISOString().slice(0, 10);
+  const input = toRuleInput(p, indexDate);
+  const clinic = clinicType(p.clinic_location);
+  const afConfirmed =
+    opts.afConfirmed !== undefined ? opts.afConfirmed : (p.encounter_answers?.af_confirmed ?? null);
 
   const result: CdssResult = {
+    status: "complete",
     executed: false,
     hasAF: false,
-    clinicEligible: false,
+    clinicEligible: clinic != null,
+    clinic,
     afEvidence: [],
     afConfirmed,
     scores: {},
+    questions: [],
+    has_dose_alert: false,
     alerts: [],
     reminders: [],
   };
 
-  // 1. Clinic gating
-  if (!isClinicEligible(p)) {
-    result.reason = clinicGateReason(p);
-    return result;
-  }
-  result.clinicEligible = true;
+  // 1. Clinic scope (C-01 / U-06): no alerts, reminders or questions outside eligible clinics.
+  if (!clinic) return { ...result, status: "not_run_clinic", reason: NOT_RUN_CLINIC_REASON };
 
-  // 2. AF detection
+  // CrCl does not depend on AF, so it is shown before confirmation (U-01).
+  const clcr = clcrCockcroftGault(input);
+  if (clcr != null) result.scores.clcr = clcr;
+
+  // 2. Five-domain AF identification.
   const af = detectAF(p);
   result.afEvidence = af.evidence;
   result.hasAF = af.hasAF;
   if (!af.hasAF) {
-    result.executed = true;
-    result.reason = "No AF evidence in ICD, ECG, medications, or PMH.";
-    result.reminders.push(...detectMissingData(p));
-    return result;
+    return {
+      ...result,
+      status: "no_af",
+      executed: true,
+      reason: "No AF evidence in ICD, ECG, medications, or PMH.",
+    };
   }
 
-  // 3. Clinician confirmation gate
+  // 3. Clinician confirmation gate.
   if (afConfirmed === null) {
-    result.reason =
-      "AF evidence detected — awaiting clinician confirmation before running full CDSS.";
-    return result;
+    return { ...result, status: "awaiting_confirmation", reason: AWAITING_CONFIRMATION_REASON };
   }
   if (afConfirmed === false) {
-    result.reason = "AF diagnosis rejected by clinician. Workflow terminated.";
-    return result;
-  }
-  result.executed = true;
-
-  // Routine Reevaluation & Reassessment alert for all positive AF patients
-  result.alerts.push(
-    buildAlert({
-      id: "af-reevaluation-reassessment",
-      severity: "alert",
-      category: "stroke-risk",
-      group: "Stroke Prevention",
-      title: "Reevaluation and Reassessment",
-      detail:
-        "Please reassess the patient’s risk factors and comorbidities, stroke and bleeding risks, AF symptoms, rate/rhythm control, and current management at the next appointment.",
-      rationale: [
-        "Patient has confirmed Atrial Fibrillation.",
-        "Routine dynamic reassessment is required to detect evolving stroke/bleeding risks and optimize therapy.",
-      ],
-      guideline: "ESC 2020 / CPG AF Management Guidelines",
-      recommendation:
-        "Reassess risk factors, stroke/bleeding risks, AF rate/rhythm control, and update ongoing management plan.",
-      action: {
-        kind: "review",
-      },
-    }),
-  );
-
-  // 4. CHA2DS2-VA Calculation (Threshold >= 2 for all)
-  const chads = cha2ds2va(p);
-  const calculatedAt = new Date().toISOString();
-  result.scores.cha2ds2va = {
-    total: chads.total,
-    breakdown: chads.breakdown,
-    source: "auto",
-    calculated_at: calculatedAt,
-  };
-  result.scores.cha2ds2vasc = { total: chads.total, breakdown: chads.breakdown };
-
-  if (chads.total >= CLINICAL_RULES.cha2ds2va.alertThreshold) {
-    result.alerts.push(
-      buildAlert({
-        id: "stroke-prevention",
-        severity: "alert",
-        category: "stroke-risk",
-        group: "Stroke Prevention",
-        title: "Anticoagulation indicated for stroke prevention",
-        detail: `CHA₂DS₂-VA = ${chads.total} (threshold ≥2). Oral anticoagulation is recommended to reduce stroke risk.`,
-        rationale: Object.entries(chads.breakdown)
-          .filter(([, v]) => v > 0)
-          .map(([k, v]) => `${k}: +${v}`),
-        guideline: "ESC 2020 / AHA Atrial Fibrillation Guidelines",
-        recommendation:
-          "Initiate oral anticoagulation (DOAC preferred over Warfarin unless contraindicated).",
-        supporting_values: { cha2ds2va: chads.total },
-        priority: CLINICAL_RULES.precedence.doseAdjustment,
-        action: {
-          kind: "review",
-        },
-      }),
-    );
+    return {
+      ...result,
+      status: "af_rejected",
+      reason: "AF diagnosis rejected by clinician. Workflow terminated.",
+    };
   }
 
-  // 5. HAS-BLED Evaluation
-  const defaultHbInputs: HasBledInputs = opts.hasBledInputs ?? {
-    hypertension: Boolean(p.comorbidities?.hypertension),
-    abnormalRenal: Boolean((p.labs?.creatinine ?? 0) > 200),
-    abnormalLiver: false,
-    stroke: Boolean(p.comorbidities?.stroke),
-    bleedingHistory: false,
-    labileINR: false,
-    elderly: (p.age_at_encounter ?? p.age) > 65,
-    drugs:
-      p.medications?.some((m) =>
-        ["aspirin", "clopidogrel", "nsaid"].some((n) => m.name.toLowerCase().includes(n)),
-      ) ?? false,
-    alcohol: false,
-  };
-
-  const hb = hasBled(defaultHbInputs);
-  result.scores.hasbled = {
-    total: hb.total,
-    breakdown: hb.breakdown,
-    source: "auto",
-    calculated_at: calculatedAt,
-  };
-
-  const hbAlert = evaluateHasBledAlert(hb.total, hb.breakdown);
-  if (hbAlert) {
-    result.alerts.push(hbAlert);
-  }
-
-  // 6. Renal Function (Cockcroft-Gault)
-  const cl = creatinineClearance(p);
-  if (cl.clcr != null) {
-    result.scores.clcr = cl.clcr;
-  }
-
-  // 7. Clinical Rule Modules
+  // 4. Corrected rules + unchanged modules.
+  const fix = runCorrectedRules(input);
+  // The reference alert type is structurally the same, with open category/group strings.
+  const corrected = [...fix.alerts, ...fix.reminders] as unknown as CdssAlert[];
   const bp = evaluateBP(p);
-  const hbA1c = evaluateHbA1c(p);
-  const ac = evaluateAnticoagulants(p, { clcr: cl.clcr, indexDate });
-
-  if (ac.pinrrResult?.percentage != null) {
-    result.scores.pinrr = ac.pinrrResult.percentage;
-    result.scores.pinrr_count = ac.pinrrResult.count;
-    result.scores.pinrr_date_start = ac.pinrrResult.dateStart;
-    result.scores.pinrr_date_end = ac.pinrrResult.dateEnd;
-  }
-
-  result.alerts.push(...bp.alerts, ...hbA1c.alerts, ...ac.alerts);
-  result.reminders.push(
+  const hba1c = evaluateHbA1c(p);
+  const kept = [
+    ...bp.alerts,
     ...bp.reminders,
-    ...hbA1c.reminders,
-    ...ac.reminders,
+    ...hba1c.alerts,
+    ...hba1c.reminders,
     ...detectMissingData(p),
-  );
+    reassessmentReminder(),
+  ].map((a) => ({
+    ...a,
+    priority:
+      a.priority ?? (a.severity === "alert" ? RULES.priority.monitoring : RULES.priority.reminder),
+  }));
 
-  return result;
+  // Corrected rules win on duplicate ids (e.g. bp-missing-second).
+  const correctedIds = new Set(corrected.map((a) => a.id));
+  let merged = [...corrected, ...kept.filter((a) => !correctedIds.has(a.id))];
+  // The kept reminders already name the missing CrCl input; drop the generic one.
+  if (merged.some((a) => KEPT_MISSING_DATA.has(a.id))) {
+    merged = merged.filter((a) => a.id !== "clcr-missing");
+  }
+  const sorted = sortAlerts(merged as unknown as RuleAlert[]) as unknown as CdssAlert[];
+
+  const calculatedAt = new Date().toISOString();
+  const onWarfarin = !!findDrug(input.medications, DRUGS.vka);
+  const ttr = fix.scores.ttr;
+
+  return {
+    ...result,
+    status: "complete",
+    executed: true,
+    scores: {
+      cha2ds2vasc: score(fix.scores.cha2ds2vasc, calculatedAt),
+      cha2ds2va: score(fix.scores.cha2ds2va, calculatedAt),
+      hasbled: score(fix.scores.hasbled, calculatedAt),
+      ...(fix.scores.clcr != null ? { clcr: fix.scores.clcr } : {}),
+      ...(onWarfarin
+        ? {
+            ttr: ttr
+              ? {
+                  percent: ttr.percent,
+                  count: ttr.count,
+                  days: ttr.days,
+                  start: ttr.start,
+                  end: ttr.end,
+                }
+              : null,
+          }
+        : {}),
+    },
+    oac: fix.oac,
+    questions: fix.questions,
+    has_dose_alert: hasDoseAlert(sorted as unknown as RuleAlert[]),
+    alerts: sorted.filter((a) => a.severity === "alert"),
+    reminders: sorted.filter((a) => a.severity === "reminder"),
+  };
 }

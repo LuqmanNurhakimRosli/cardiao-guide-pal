@@ -98,7 +98,7 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
       const acceptRationale = isReevalAlert
         ? "AF clinical reevaluation completed: risk factors, stroke/bleeding risks, AF symptoms, and ongoing management plan reviewed."
         : isStrokeAlert
-          ? `Oral anticoagulation indicated (CHA₂DS₂-VA = ${current.cdss.scores.cha2ds2va?.total ?? current.cdss.scores.cha2ds2vasc?.total ?? "≥2"}). Guideline anticoagulation therapy confirmed.`
+          ? `Oral anticoagulation indicated (CHA₂DS₂-VASc = ${current.cdss.scores.cha2ds2vasc?.total ?? "—"}). Guideline anticoagulation therapy confirmed.`
           : isMedChange
             ? `Prescription updated to ${suggestedMedName} ${dose}.`
             : alert.recommendation
@@ -116,11 +116,11 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
           request_id: `REQ-${Date.now()}`,
           visit_id: patient.encounter?.visit_id ?? "VIS-2026-001",
           snapshot: {
-            cha2ds2va:
-              current.cdss.scores.cha2ds2va?.total ?? current.cdss.scores.cha2ds2vasc?.total,
+            cha2ds2vasc: current.cdss.scores.cha2ds2vasc?.total,
+            cha2ds2va: current.cdss.scores.cha2ds2va?.total,
             hasbled: current.cdss.scores.hasbled?.total,
             clcr: current.cdss.scores.clcr,
-            pinrr: current.cdss.scores.pinrr,
+            ttr: current.cdss.scores.ttr?.percent ?? null,
             clinicEligible: current.cdss.clinicEligible,
             afConfirmed: current.cdss.afConfirmed,
             alert_evidence: alert.rationale,
