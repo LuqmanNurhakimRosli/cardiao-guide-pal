@@ -4,4 +4,11 @@
   "compatibility_date": "2025-09-24",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  // Public Supabase settings (the publishable key is also in the browser bundle).
+  // Kept here so every deploy (local or CI) includes them; a deploy replaces dashboard vars.
+  "vars": {
+    "SUPABASE_URL": "https://imxgxxmnrlvlqqcfrjxx.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GOiID1yqm5MmyyPoxDggHw_uSjH1F5N",
+    "SUPABASE_PROJECT_ID": "imxgxxmnrlvlqqcfrjxx"
+  }
 }
