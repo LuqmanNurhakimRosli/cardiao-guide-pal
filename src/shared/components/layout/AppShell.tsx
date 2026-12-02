@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   LogOut,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 function SignOutButton() {
@@ -72,9 +72,16 @@ export function AppShell({
 }) {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const searchStr = location.searchStr;
+
+  // The window no longer scrolls on desktop: start each page or list page at the top.
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [location.pathname, searchStr]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20">
+    <div className="min-h-dvh md:h-dvh md:overflow-hidden bg-background text-foreground flex flex-col selection:bg-primary/20">
       {/* Mobile Top Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-card/95 px-4 py-2.5 backdrop-blur-md md:hidden">
         <div className="flex items-center gap-2">
@@ -224,7 +231,7 @@ export function AppShell({
       )}
 
       {/* Main Workspace Layout */}
-      <div className="flex flex-1 min-h-screen">
+      <div className="flex flex-1 md:min-h-0">
         {/* Desktop / Tablet Sidebar */}
         <aside className="hidden md:flex w-60 lg:w-64 shrink-0 flex-col border-r border-border bg-card/90 backdrop-blur-md">
           {/* Brand Header */}
@@ -275,7 +282,7 @@ export function AppShell({
           )}
 
           {/* Navigation Links */}
-          <nav className="flex-1 space-y-1 p-2.5 overflow-y-auto">
+          <nav className="min-h-0 flex-1 space-y-1 p-2.5 overflow-y-auto">
             {NAV.map((item) => {
               const active =
                 item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to);
@@ -332,7 +339,7 @@ export function AppShell({
         </aside>
 
         {/* Workspace Body */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col md:min-h-0">
           {/* Top Bar for Desktop & Tablet */}
           <header className="hidden md:flex h-12 items-center justify-between border-b border-border bg-card/80 px-5 backdrop-blur-md">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -364,7 +371,13 @@ export function AppShell({
           </header>
 
           {/* Content Container (padded for mobile bottom nav) */}
-          <main className="flex-1 overflow-x-hidden pb-16 md:pb-6">{children}</main>
+          {/* Desktop: only this column scrolls, so the sidebar and Sign out stay in view. */}
+          <main
+            ref={mainRef}
+            className="flex-1 overflow-x-hidden pb-16 md:min-h-0 md:overflow-y-auto md:pb-6"
+          >
+            {children}
+          </main>
         </div>
       </div>
 

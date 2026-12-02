@@ -10,8 +10,6 @@ import {
   RotateCcw,
   Database,
   BookmarkCheck,
-  ChevronLeft,
-  ChevronRight,
   Pill,
   HeartPulse,
   ShieldAlert,
@@ -22,6 +20,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Input } from "@/shared/components/ui/input";
+import { ListPagination } from "@/shared/components/ListPagination";
 import { exportPatientsCsvRows } from "@/shared/cdss/server.functions";
 import { countLabel } from "@/shared/cdss/alertTone";
 import type {
@@ -669,41 +668,16 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
           </div>
         </div>
 
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground pt-2">
-            <div>
-              Showing{" "}
-              <span className="font-semibold text-foreground">
-                {(currentPage - 1) * PAGE_SIZE + 1}
-              </span>{" "}
-              to{" "}
-              <span className="font-semibold text-foreground">
-                {Math.min(currentPage * PAGE_SIZE, directory.total)}
-              </span>{" "}
-              of <span className="font-semibold text-foreground">{directory.total}</span> patients
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => navigate({ search: (prev) => ({ ...prev, page: currentPage - 1 }) })}
-                disabled={currentPage === 1}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium disabled:opacity-30 hover:bg-muted transition"
-              >
-                <ChevronLeft className="size-3.5" /> Prev
-              </button>
-              <span className="px-3 font-semibold text-foreground">
-                {currentPage} / {totalPages}
-              </span>
-              <button
-                onClick={() => navigate({ search: (prev) => ({ ...prev, page: currentPage + 1 }) })}
-                disabled={currentPage === totalPages}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium disabled:opacity-30 hover:bg-muted transition"
-              >
-                Next <ChevronRight className="size-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
+        {/* Pagination: server returns one page (S-02) */}
+        <ListPagination
+          page={currentPage}
+          totalPages={totalPages}
+          total={directory.total}
+          pageSize={PAGE_SIZE}
+          noun="patients"
+          onPage={(page) => navigate({ search: (prev) => ({ ...prev, page }) })}
+          onPageSize={(size) => setSearch({ size: size as DirectoryQuery["size"] })}
+        />
       </div>
     </AppShell>
   );

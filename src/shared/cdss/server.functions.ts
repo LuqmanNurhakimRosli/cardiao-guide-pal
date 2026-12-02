@@ -6,6 +6,7 @@ import { valveFlags } from "@/shared/cdss/afcare-rules";
 import {
   buildDirectoryPage,
   directoryQuerySchema,
+  DIRECTORY_DEFAULT_PAGE_SIZE,
   DIRECTORY_MAX_PAGE_SIZE,
   filterAndSort,
   type PatientRow,
@@ -109,7 +110,7 @@ export const listPatientsPage = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .inputValidator((d: unknown) => directoryQuerySchema.parse(d ?? {}))
   .handler(async ({ data, context }) =>
-    buildDirectoryPage(await allRows(context.db), data, DIRECTORY_MAX_PAGE_SIZE),
+    buildDirectoryPage(await allRows(context.db), data, data.size ?? DIRECTORY_DEFAULT_PAGE_SIZE),
   );
 
 /** CSV export of the current directory filter (explicit, signed-in action). */
