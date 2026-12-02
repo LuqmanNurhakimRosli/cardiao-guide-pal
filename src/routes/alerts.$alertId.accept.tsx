@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { listPatients, getPatientWithCdss } from "@/shared/cdss/server.functions";
+import { loadConfirmedEncounter } from "@/pages/alerts/loadConfirmedEncounter";
 import { AlertAcceptPage } from "@/pages/alerts/accept";
 
 const searchSchema = z.object({ p: z.string().optional() });
@@ -9,12 +9,10 @@ export const Route = createFileRoute("/alerts/$alertId/accept")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ p: search.p }),
   loader: async ({ deps, params }) => {
-    const patients = await listPatients();
-    const patient_id = deps.p ?? patients[0].patient_id;
-    const current = await getPatientWithCdss({ data: { patient_id } });
+    const current = await loadConfirmedEncounter(deps.p);
     const all = [...current.cdss.alerts, ...current.cdss.reminders];
     const alert = all.find((a) => a.id === params.alertId);
-    return { patients, current, alert };
+    return { current, alert };
   },
   component: AlertAcceptRouteComponent,
 });

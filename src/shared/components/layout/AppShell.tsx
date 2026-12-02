@@ -14,8 +14,34 @@ import {
   ArrowRightLeft,
   ChevronRight,
   ShieldCheck,
+  LogOut,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+function SignOutButton() {
+  const [email, setEmail] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
+  }, []);
+
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="truncate text-[11px] text-muted-foreground" title={email ?? undefined}>
+        {email}
+      </span>
+      <button
+        onClick={async () => {
+          await supabase.auth.signOut();
+          window.location.assign("/login");
+        }}
+        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+      >
+        <LogOut className="size-3.5" /> Sign out
+      </button>
+    </div>
+  );
+}
 
 const NAV = [
   { to: "/patients", label: "Patients", icon: Users, requiresPatient: false },
@@ -183,7 +209,8 @@ export function AppShell({
             </nav>
 
             {/* System Status in Drawer Footer */}
-            <div className="border-t border-border pt-3">
+            <div className="border-t border-border pt-3 space-y-3">
+              <SignOutButton />
               <div className="flex items-center gap-2 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                 <span className="size-2 rounded-full bg-emerald-500 animate-pulse-dot" />
                 <span>CDSS Rule Engine Online</span>
@@ -293,7 +320,8 @@ export function AppShell({
           </nav>
 
           {/* Desktop Sidebar Footer */}
-          <div className="border-t border-border p-3">
+          <div className="border-t border-border p-3 space-y-3">
+            <SignOutButton />
             <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
               <ShieldCheck className="size-3.5 text-primary shrink-0" />
               <p className="leading-snug">

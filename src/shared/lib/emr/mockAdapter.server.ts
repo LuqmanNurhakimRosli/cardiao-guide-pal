@@ -14,11 +14,11 @@ function calculateEncounterAge(dob?: string, encounterDate?: string): number | u
   return age >= 0 ? age : undefined;
 }
 
-function normalizePatient(p: Patient): Patient {
+export function normalizePatient(p: Patient): Patient {
   const encAge = calculateEncounterAge(p.dob, p.encounter?.clinic_date);
   return {
     ...p,
-    age_at_encounter: encAge ?? p.age,
+    age_at_encounter: encAge ?? p.age_at_encounter ?? p.age,
     // Preserve dated arrays if present or construct fallback
     vitals: {
       ...p.vitals,
@@ -49,18 +49,12 @@ function normalizePatient(p: Patient): Patient {
               date: p.encounter?.clinic_date ?? "2026-08-26",
             }
           : undefined),
-      egfr:
-        p.labs?.egfr ??
-        (p.labs?.creatinine
-          ? Math.round(Math.max(12, Math.min(120, 135 - p.labs.creatinine / 1.8)))
-          : undefined),
+      // eGFR is shown only when the lab reported it (D-01); it is never derived here.
       egfr_record:
         p.labs?.egfr_record ??
-        (p.labs?.egfr || p.labs?.creatinine
+        (p.labs?.egfr != null
           ? {
-              value:
-                p.labs?.egfr ??
-                Math.round(Math.max(12, Math.min(120, 135 - (p.labs.creatinine ?? 100) / 1.8))),
+              value: p.labs.egfr,
               unit: "mL/min/1.73m²",
               date: p.labs?.creatinine_record?.date ?? p.encounter?.clinic_date ?? "2026-08-26",
             }
@@ -70,13 +64,8 @@ function normalizePatient(p: Patient): Patient {
         (p.labs?.hba1c
           ? { value: p.labs.hba1c, date: p.encounter?.clinic_date ?? "2026-08-26" }
           : undefined),
-      inr_results:
-        p.labs?.inr_results ??
-        p.labs?.inr_history?.map((val, idx) => ({
-          value: val,
-          date: `2026-0${Math.min(idx + 1, 8)}-15`,
-        })) ??
-        [],
+      // TTR needs real test dates: undated INR history is not used (D-02).
+      inr_results: p.labs?.inr_results ?? [],
     },
   };
 }

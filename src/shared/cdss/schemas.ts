@@ -57,7 +57,10 @@ export const patientSchema = z.object({
     weight: z.number().positive().max(500).optional(),
     bp_readings: z.array(datedStringSchema).optional(),
     weight_record: datedNumberSchema.optional(),
+    heart_rate: z.number().positive().max(300).optional(),
+    heart_rate_date: z.string().max(20).optional(),
   }),
+  echo: z.object({ latest_date: z.string().max(20).optional() }).optional(),
   labs: z.object({
     creatinine: z.number().positive().max(2000).optional(),
     creatinine_unit: z.enum(["umol/L", "mg/dL"]).optional(),

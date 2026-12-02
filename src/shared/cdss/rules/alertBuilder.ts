@@ -42,8 +42,10 @@ function defaultGroup(c: CdssAlert["category"]): CdssAlert["group"] {
       return "Bleeding Risk";
     case "anticoagulant":
     case "drug-dose":
-    case "pinrr":
+    case "monitoring":
       return "Drug Safety";
+    case "rate-control":
+      return "Rate Control";
     case "bp":
       return "BP";
     case "glycaemic":

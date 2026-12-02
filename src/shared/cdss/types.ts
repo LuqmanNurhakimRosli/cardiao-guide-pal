@@ -44,7 +44,16 @@ export interface Patient {
     weight?: number; // kg
     bp_readings?: DatedValue<string>[];
     weight_record?: DatedValue<number>;
+    /** D-03: latest resting heart rate (vital signs or ECG ventricular rate). */
+    heart_rate?: number;
+    heart_rate_date?: string;
   };
+  /** D-03: latest uploaded echocardiography report (date only). */
+  echo?: { latest_date?: string };
+  /** Clinician answers stored for this encounter (Supabase). */
+  encounter_answers?: EncounterAnswers;
+  /** Data-quality caveats from the source extract, shown on the dashboard. */
+  data_notes?: string[];
   labs: {
     creatinine?: number;
     creatinine_unit?: "umol/L" | "mg/dL";
@@ -78,6 +87,15 @@ export interface Patient {
   }>;
 }
 
+export type ValveConfirmation = "moderate_severe_ms" | "mechanical_valve" | "not_significant";
+
+/** Answers a clinician gives inside the CDSS, stored per encounter. */
+export interface EncounterAnswers {
+  af_confirmed?: boolean;
+  valve_confirmation?: ValveConfirmation;
+  af_symptoms_persistent?: boolean;
+}
+
 export type AlertSeverity = "alert" | "reminder";
 
 export type AlertGroup =
@@ -88,6 +106,9 @@ export type AlertGroup =
   | "HbA1c"
   | "Renal Function"
   | "Missing Data"
+  | "Data Completeness"
+  | "Rate Control"
+  | "General"
   | "Other";
 
 export interface CdssAlert {
@@ -104,8 +125,10 @@ export interface CdssAlert {
     | "glycaemic"
     | "anticoagulant"
     | "drug-dose"
-    | "pinrr"
-    | "data";
+    | "data"
+    | "data-quality"
+    | "monitoring"
+    | "rate-control";
   /** Optional grouping label for the alert panel. */
   group?: AlertGroup;
   /** Clinical guideline reference (e.g. "ESC 2020 AF Guideline"). */
@@ -131,66 +154,91 @@ export interface AfEvidence {
   value: string;
 }
 
+/**
+ * Why the CDSS did or did not produce findings for this encounter.
+ * - not_run_clinic: encounter not at a Cardiology or INR Clinic (U-06)
+ * - no_af: no AF evidence in any domain (workflow terminated)
+ * - awaiting_confirmation: AF evidence found, clinician has not confirmed (U-01)
+ * - af_rejected: clinician answered "No" to AF confirmation
+ * - complete: full CDSS ran
+ */
+export type CdssStatus =
+  | "not_run_clinic"
+  | "no_af"
+  | "awaiting_confirmation"
+  | "af_rejected"
+  | "complete";
+
+export interface ScoreBreakdown {
+  total: number;
+  breakdown: Record<string, number>;
+  /** Items that could not be determined from EMR data. */
+  unknown?: string[];
+  source: "auto" | "hybrid" | "manual";
+  calculated_at: string;
+}
+
+export interface TtrSummary {
+  /** Rounded to 1 decimal for display. */
+  percent: number;
+  /** Number of INR readings used. */
+  count: number;
+  /** Number of days covered by interpolation. */
+  days: number;
+  start: string;
+  end: string;
+}
+
 export interface CdssResult {
+  status: CdssStatus;
   executed: boolean;
   reason?: string;
   hasAF: boolean;
   clinicEligible: boolean;
+  /** 'cardiology' | 'inr' | null (C-01). */
+  clinic: "cardiology" | "inr" | null;
   afEvidence: AfEvidence[];
   afConfirmed: boolean | null; // null = awaiting clinician confirmation
   scores: {
-    cha2ds2va?: {
-      total: number;
-      breakdown: Record<string, number>;
-      source: "auto" | "hybrid" | "manual";
-      calculated_at: string;
-    };
-    /** Temporary compatibility alias for older consumers. */
-    cha2ds2vasc?: { total: number; breakdown: Record<string, number> };
-    hasbled?: {
-      total: number;
-      breakdown: Record<string, number>;
-      source: "auto" | "hybrid" | "manual";
-      calculated_at: string;
-    };
-    clcr?: number; // mL/min
-    pinrr?: number; // %
-    pinrr_count?: number;
-    pinrr_date_start?: string;
-    pinrr_date_end?: string;
+    /** CHA2DS2-VASc (with female sex point) — drives the OAC decision. */
+    cha2ds2vasc?: ScoreBreakdown;
+    /** CHA2DS2-VA (no sex point) — stored for research comparison. */
+    cha2ds2va?: ScoreBreakdown;
+    hasbled?: ScoreBreakdown;
+    /** Cockcroft-Gault, actual body weight (mL/min). Shown even before AF confirmation. */
+    clcr?: number;
+    /** Warfarin TTR (Rosendaal); null when on warfarin with fewer than 2 INR readings. */
+    ttr?: TtrSummary | null;
   };
+  /** OAC decision from sex-specific CHA2DS2-VASc thresholds, or 'valvular' when confirmed. */
+  oac?: "recommended" | "consider" | "not_indicated" | "valvular";
+  /** Questions the UI must ask (valve_confirmation, af_symptoms_persistent). */
+  questions: string[];
+  /** "Dose Alert Active" flag, derived from alerts (L-08). */
+  has_dose_alert: boolean;
   alerts: CdssAlert[];
   reminders: CdssAlert[];
 }
 
 export type CdssEvaluationResult = CdssResult;
 
+/** Patient picker entry (identification fields only, S-02). */
 export interface PatientSummary {
   patient_id: string;
   mrn?: string;
   name: string;
-  age: number;
-  sex: "male" | "female";
-  clinic_location: string;
-  cohort?: string;
-  af_status?: string;
-  cha2ds2va_score?: number;
-  has_bled_score?: number;
-  is_valvular?: boolean;
-  active_drug?: string;
-  has_dose_alert?: boolean;
-  alerts_count?: number;
-  reminders_count?: number;
 }
 
 export type ClinicianAction = "accept" | "override" | "defer";
+/** Audit actions also include clinician answers to CDSS questions. */
+export type AuditAction = ClinicianAction | "answer";
 
 export interface AuditEntry {
   id: string;
   patient_id: string;
   alert_id: string;
   alert_title: string;
-  action: ClinicianAction;
+  action: AuditAction;
   override_reason?: string;
   override_reason_code?: string;
   override_notes?: string;
@@ -201,7 +249,7 @@ export interface AuditEntry {
     cha2ds2vasc?: number;
     hasbled?: number;
     clcr?: number;
-    pinrr?: number;
+    ttr?: number | null;
     clinicEligible?: boolean;
     afConfirmed?: boolean | null;
     values_used?: Record<string, string | number | boolean>;
@@ -216,10 +264,13 @@ export interface AuditEntry {
   /** Encounter/visit identifier — defaults to timestamp when not supplied. */
   visit_id?: string;
   mrn?: string;
+  /** Supabase user ID of the signed-in clinician, taken from the verified session. */
   clinician_id?: string;
+  clinician_email?: string;
   rule_version?: string;
   index_alert_date?: string;
   research_window?: "pre-alert" | "index" | "post-alert" | "outside";
+  clinician_plan?: Patient["clinician_plan"];
   timestamp: string;
 }
 

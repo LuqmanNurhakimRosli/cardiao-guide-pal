@@ -77,7 +77,7 @@ Sistem akan serta-merta memuatkan semula 493 pesakit hospital bersama 12 pesakit
 Semua dataset disimpan secara berasingan dan selamat di dalam folder `src/data/`:
 
 - **`src/data/benchmark_patients.json`** : Salinan kekal 12 pesakit rujukan asal (P001 - P012). Fail ini tidak akan disentuh atau diubah suai.
-- **`src/data/hospital_patients_2024.json`** : Salinan data 493 pesakit hospital yang telah di-_anonymize_ dengan nama olokan (_mock names_).
+- **`data/hasa/hospital_patients_2024.json`** (gitignored, tidak di-deploy): Data 493 pesakit HASA. `npm run load:hospital` memuatkan salinan yang dinyahkenal pasti (nama → kod kajian, MRN → ID rawak).
 - **`src/data/patients.json`** : Fail aktif yang dibaca oleh sistem CDSS.
 
 ---

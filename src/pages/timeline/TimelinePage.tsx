@@ -211,7 +211,7 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
                 • <strong>{timelineSummary.pre_alert_window.events_count}</strong> baseline
                 observations
               </p>
-              <p>• Baseline BP, Creatinine, PINRR, Prior Meds</p>
+              <p>• Baseline BP, Creatinine, INR / TTR, Prior Meds</p>
             </div>
           </div>
 
@@ -239,7 +239,7 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
                 • <strong>{timelineSummary.index_encounter_window.events_count}</strong>{" "}
                 consultation events & CDSS rules
               </p>
-              <p>• CHA₂DS₂-VA, HAS-BLED & Prescriptions</p>
+              <p>• CHA₂DS₂-VASc, HAS-BLED & Prescriptions</p>
             </div>
           </div>
 
@@ -453,9 +453,9 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
                       Historical retrospective data
                     </td>
                     <td className="px-4 py-3 font-medium text-foreground">
-                      CHA₂DS₂-VA:{" "}
+                      CHA₂DS₂-VASc:{" "}
                       <span className="font-bold text-primary">
-                        {current.cdss.scores.cha2ds2va?.total ?? 0}
+                        {current.cdss.scores.cha2ds2vasc?.total ?? "—"}
                       </span>{" "}
                       · HAS-BLED:{" "}
                       <span className="font-bold text-rose-600">
@@ -484,4 +484,3 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
     </AppShell>
   );
 }
-

@@ -54,6 +54,21 @@ function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => vo
   );
 }
 
+function DefaultPendingComponent() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-dvh items-center justify-center bg-background px-4"
+    >
+      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <span className="size-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary motion-reduce:animate-none" />
+        Loading patient data…
+      </div>
+    </div>
+  );
+}
+
 export const getRouter = () => {
   const router = createRouter({
     routeTree,
@@ -61,6 +76,10 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     defaultErrorComponent: DefaultErrorComponent,
+    // Loaders run in the browser (session token) and call the server: show progress, not a blank page.
+    defaultPendingComponent: DefaultPendingComponent,
+    defaultPendingMs: 150,
+    defaultPendingMinMs: 300,
   });
 
   return router;

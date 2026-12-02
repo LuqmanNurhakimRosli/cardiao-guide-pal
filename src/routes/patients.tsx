@@ -1,16 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { listPatientsWithAlerts } from "@/shared/cdss/server.functions";
+import { listPatientsPage } from "@/shared/cdss/server.functions";
+import { directoryQuerySchema } from "@/shared/cdss/patientDirectory";
 import { PatientsPage } from "@/pages/patients";
 
 export const Route = createFileRoute("/patients")({
-  loader: async () => {
-    const patients = await listPatientsWithAlerts();
-    return { patients };
-  },
+  validateSearch: directoryQuerySchema,
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => listPatientsPage({ data: deps }),
   component: PatientsRouteComponent,
 });
 
 function PatientsRouteComponent() {
-  const { patients } = Route.useLoaderData();
-  return <PatientsPage patients={patients} />;
+  const directory = Route.useLoaderData();
+  const search = Route.useSearch();
+  return <PatientsPage directory={directory} search={search} />;
 }

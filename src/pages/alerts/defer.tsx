@@ -95,11 +95,11 @@ export function AlertDeferPage({ current, alert }: AlertDeferPageProps) {
           request_id: `REQ-${Date.now()}`,
           visit_id: patient.encounter?.visit_id ?? "VIS-2026-001",
           snapshot: {
-            cha2ds2va:
-              current.cdss.scores.cha2ds2va?.total ?? current.cdss.scores.cha2ds2vasc?.total,
+            cha2ds2vasc: current.cdss.scores.cha2ds2vasc?.total,
+            cha2ds2va: current.cdss.scores.cha2ds2va?.total,
             hasbled: current.cdss.scores.hasbled?.total,
             clcr: current.cdss.scores.clcr,
-            pinrr: current.cdss.scores.pinrr,
+            ttr: current.cdss.scores.ttr?.percent ?? null,
             clinicEligible: current.cdss.clinicEligible,
             afConfirmed: current.cdss.afConfirmed,
             alert_evidence: alert.rationale,

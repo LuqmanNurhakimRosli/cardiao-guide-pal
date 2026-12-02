@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/shared/components/layout/AppShell";
 import {
   Search,
@@ -12,155 +12,67 @@ import {
   BookmarkCheck,
   ChevronLeft,
   ChevronRight,
-  Filter,
   Pill,
   HeartPulse,
   ShieldAlert,
   ArrowUpDown,
   Calendar,
   X,
-  LayoutGrid,
-  List,
-  User,
   FileSpreadsheet,
+  Loader2,
 } from "lucide-react";
 import { Input } from "@/shared/components/ui/input";
+import { exportPatientsCsvRows } from "@/shared/cdss/server.functions";
+import { countLabel } from "@/shared/cdss/alertTone";
+import type {
+  DirectoryPage,
+  DirectoryQuery,
+  PatientRow,
+  SortOption,
+} from "@/shared/cdss/patientDirectory";
 
-type CohortFilter = "all" | "benchmark" | "hospital";
-type ClinicalFilter =
-  | "all"
-  | "stroke-risk"
-  | "bleeding-risk"
-  | "dose-alert"
-  | "valvular"
-  | "no-alerts";
-type SortOption = "latest-visit" | "highest-alerts" | "highest-stroke" | "highest-bleed" | "id";
-
-export interface PatientRow {
-  patient_id: string;
-  mrn?: string;
-  name: string;
-  age: number;
-  sex: string;
-  clinic_location: string;
-  cohort?: "benchmark" | "hospital";
-  af_status: string;
-  cha2ds2va_score?: number;
-  has_bled_score?: number;
-  is_valvular?: boolean;
-  active_drug?: string;
-  has_dose_alert?: boolean;
-  alerts_count: number;
-  reminders_count: number;
-  visit_date?: string;
-  visit_id?: string;
-  executed: boolean;
-}
-
-const PAGE_SIZE = 20;
+export type { PatientRow };
 
 interface PatientsPageProps {
-  patients: PatientRow[];
+  directory: DirectoryPage;
+  search: DirectoryQuery;
 }
 
-export function PatientsPage({ patients }: PatientsPageProps) {
-  const [query, setQuery] = useState("");
-  const [cohortFilter, setCohortFilter] = useState<CohortFilter>("benchmark");
-  const [clinicalFilter, setClinicalFilter] = useState<ClinicalFilter>("all");
-  const [drugFilter, setDrugFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<SortOption>("latest-visit");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [viewMode, setViewMode] = useState<"auto" | "table" | "grid">("auto");
+export function PatientsPage({ directory, search }: PatientsPageProps) {
+  const navigate = useNavigate({ from: "/patients" });
+  const cohortFilter = search.cohort ?? "benchmark";
+  const clinicalFilter = search.clinical ?? "all";
+  const drugFilter = search.drug ?? "all";
+  const sortBy = search.sort ?? "latest-visit";
+  const { rows: paginated, stats, cohortCounts, page: currentPage, totalPages } = directory;
+  const PAGE_SIZE = directory.pageSize;
+  const [query, setQuery] = useState(search.q ?? "");
+  const [exporting, setExporting] = useState(false);
 
-  // Reset to default benchmark system view
+  // Any filter change goes back to page 1; the loader refetches from the server.
+  const setSearch = (patch: Partial<DirectoryQuery>) =>
+    navigate({ search: (prev) => ({ ...prev, page: undefined, ...patch }) });
+
+  useEffect(() => {
+    if (query === (search.q ?? "")) return;
+    const t = setTimeout(() => setSearch({ q: query || undefined }), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+
   const handleResetToBenchmark = () => {
-    setCohortFilter("benchmark");
-    setClinicalFilter("all");
-    setDrugFilter("all");
-    setSortBy("latest-visit");
     setQuery("");
-    setCurrentPage(1);
+    navigate({ search: {} });
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const result = patients.filter((p: PatientRow) => {
-      // Cohort check
-      const cohort = p.cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark");
-      if (cohortFilter === "benchmark" && cohort !== "benchmark") return false;
-      if (cohortFilter === "hospital" && cohort !== "hospital") return false;
-
-      // Text search (name, patient_id, mrn)
-      if (q) {
-        const matchesName = p.name.toLowerCase().includes(q);
-        const matchesId = p.patient_id.toLowerCase().includes(q);
-        const matchesMrn = p.mrn ? p.mrn.toLowerCase().includes(q) : false;
-        if (!matchesName && !matchesId && !matchesMrn) return false;
-      }
-
-      // Clinical Smart Filters
-      if (clinicalFilter === "stroke-risk" && (p.cha2ds2va_score ?? 0) < 2) return false;
-      if (clinicalFilter === "bleeding-risk" && (p.has_bled_score ?? 0) < 3) return false;
-      if (clinicalFilter === "dose-alert" && !p.has_dose_alert) return false;
-      if (clinicalFilter === "valvular" && !p.is_valvular) return false;
-      if (clinicalFilter === "no-alerts" && p.alerts_count > 0) return false;
-
-      // Drug filter
-      if (drugFilter !== "all") {
-        if (!p.active_drug?.toLowerCase().includes(drugFilter.toLowerCase())) return false;
-      }
-
-      return true;
-    });
-
-    // Sorting (Defaults to latest visit date on top)
-    return result.sort((a: PatientRow, b: PatientRow) => {
-      if (sortBy === "latest-visit") {
-        const dateA = a.visit_date ?? "1970-01-01";
-        const dateB = b.visit_date ?? "1970-01-01";
-        if (dateB !== dateA) return dateB.localeCompare(dateA);
-        return a.patient_id.localeCompare(b.patient_id);
-      }
-      if (sortBy === "highest-alerts") {
-        return b.alerts_count - a.alerts_count;
-      }
-      if (sortBy === "highest-stroke") {
-        return (b.cha2ds2va_score ?? 0) - (a.cha2ds2va_score ?? 0);
-      }
-      if (sortBy === "highest-bleed") {
-        return (b.has_bled_score ?? 0) - (a.has_bled_score ?? 0);
-      }
-      if (sortBy === "id") {
-        return a.patient_id.localeCompare(b.patient_id);
-      }
-      return 0;
-    });
-  }, [patients, query, cohortFilter, clinicalFilter, drugFilter, sortBy]);
-
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
-  const paginated = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, currentPage]);
-
-  const cohortPatients = useMemo(() => {
-    return patients.filter((p: PatientRow) => {
-      const cohort = p.cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark");
-      if (cohortFilter === "benchmark") return cohort === "benchmark";
-      if (cohortFilter === "hospital") return cohort === "hospital";
-      return true;
-    });
-  }, [patients, cohortFilter]);
-
-  const stats = {
-    totalCohort: cohortPatients.length,
-    highStroke: cohortPatients.filter((p: PatientRow) => (p.cha2ds2va_score ?? 0) >= 2).length,
-    highBleed: cohortPatients.filter((p: PatientRow) => (p.has_bled_score ?? 0) >= 3).length,
-    doseAlerts: cohortPatients.filter((p: PatientRow) => p.has_dose_alert).length,
-    valvular: cohortPatients.filter((p: PatientRow) => p.is_valvular).length,
-  };
-
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    setExporting(true);
+    let filtered: PatientRow[];
+    try {
+      filtered = await exportPatientsCsvRows({ data: search });
+    } finally {
+      setExporting(false);
+    }
     const headers = [
       "Patient ID",
       "Name",
@@ -171,18 +83,25 @@ export function PatientsPage({ patients }: PatientsPageProps) {
       "Cohort",
       "Visit Date",
       "Current Anticoagulant",
-      "CHA2DS2-VA Score",
+      "CHA2DS2-VASc Score",
       "Stroke Risk Tier",
       "HAS-BLED Score",
       "Bleeding Risk Tier",
       "Active Clinical Alerts Count",
-      "Valvular AF",
+      "Possible Valvular AF (code)",
       "Dose Alert Active",
     ];
 
+    const escape = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const rows = filtered.map((p: PatientRow) => {
-      const escape = (val: any) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-      const strokeTier = (p.cha2ds2va_score ?? 0) >= 2 ? "High Risk (≥2)" : "Low Risk (<2)";
+      const strokeTier =
+        p.oac === "recommended"
+          ? "OAC recommended"
+          : p.oac === "consider"
+            ? "OAC to consider"
+            : p.oac
+              ? "OAC not indicated"
+              : "—";
       const bleedTier = (p.has_bled_score ?? 0) >= 3 ? "High Risk (≥3)" : "Standard Risk (<3)";
 
       return [
@@ -192,20 +111,20 @@ export function PatientsPage({ patients }: PatientsPageProps) {
         escape(p.age),
         escape(p.sex),
         escape(p.clinic_location),
-        escape(p.cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark")),
+        escape(p.cohort),
         escape(p.visit_date ?? "—"),
         escape(p.active_drug ?? "None"),
-        escape(p.cha2ds2va_score ?? 0),
+        escape(p.cha2ds2vasc_score ?? "—"),
         escape(strokeTier),
-        escape(p.has_bled_score ?? 0),
+        escape(p.has_bled_score ?? "—"),
         escape(bleedTier),
         escape(p.alerts_count ?? 0),
-        escape(p.is_valvular ? "Yes" : "No"),
+        escape(p.possible_valvular ? "Yes" : "No"),
         escape(p.has_dose_alert ? "Yes" : "No"),
       ].join(",");
     });
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+    const csvContent = "﻿" + [headers.join(","), ...rows].join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -232,15 +151,15 @@ export function PatientsPage({ patients }: PatientsPageProps) {
               </h1>
               {cohortFilter === "benchmark" ? (
                 <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-semibold text-blue-600 border border-blue-500/20">
-                  Benchmark Cases ({cohortPatients.length})
+                  Benchmark Cases ({stats.totalCohort})
                 </span>
               ) : cohortFilter === "hospital" ? (
                 <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 border border-emerald-500/20">
-                  HASA UiTM Cohort ({cohortPatients.length})
+                  HASA UiTM Cohort ({stats.totalCohort})
                 </span>
               ) : (
                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                  All Datasets ({cohortPatients.length})
+                  All Datasets ({stats.totalCohort})
                 </span>
               )}
             </div>
@@ -253,11 +172,16 @@ export function PatientsPage({ patients }: PatientsPageProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={handleExportExcel}
+              disabled={exporting}
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-semibold shadow-2xs hover:bg-emerald-600/20 transition cursor-pointer"
               title="Export filtered cohort to Excel CSV"
             >
-              <FileSpreadsheet className="size-3.5 text-emerald-600" />
-              Export Excel ({filtered.length})
+              {exporting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="size-3.5 text-emerald-600" />
+              )}
+              Export Excel ({directory.total})
             </button>
             <button
               onClick={handleResetToBenchmark}
@@ -274,8 +198,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
         <div className="flex items-center gap-1 border-b border-border pb-1 overflow-x-auto">
           <button
             onClick={() => {
-              setCohortFilter("benchmark");
-              setCurrentPage(1);
+              setSearch({ cohort: "benchmark" });
             }}
             className={`inline-flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2 text-xs font-semibold transition border-b-2 ${
               cohortFilter === "benchmark"
@@ -284,20 +207,11 @@ export function PatientsPage({ patients }: PatientsPageProps) {
             }`}
           >
             <BookmarkCheck className="size-4 text-blue-600" />
-            Benchmark Cases (
-            {
-              patients.filter(
-                (p: PatientRow) =>
-                  (p.cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark")) ===
-                  "benchmark",
-              ).length
-            }
-            )
+            Benchmark Cases ({cohortCounts.benchmark})
           </button>
           <button
             onClick={() => {
-              setCohortFilter("hospital");
-              setCurrentPage(1);
+              setSearch({ cohort: "hospital" });
             }}
             className={`inline-flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2 text-xs font-semibold transition border-b-2 ${
               cohortFilter === "hospital"
@@ -306,20 +220,11 @@ export function PatientsPage({ patients }: PatientsPageProps) {
             }`}
           >
             <Database className="size-4 text-emerald-600" />
-            HASA UiTM Real Cohort (
-            {
-              patients.filter(
-                (p: PatientRow) =>
-                  (p.cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark")) ===
-                  "hospital",
-              ).length
-            }
-            )
+            HASA UiTM Real Cohort ({cohortCounts.hospital})
           </button>
           <button
             onClick={() => {
-              setCohortFilter("all");
-              setCurrentPage(1);
+              setSearch({ cohort: "all" });
             }}
             className={`inline-flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2 text-xs font-semibold transition border-b-2 ${
               cohortFilter === "all"
@@ -327,7 +232,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
             }`}
           >
-            All Datasets ({patients.length})
+            All Datasets ({cohortCounts.all})
           </button>
         </div>
 
@@ -335,7 +240,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold">Stroke Indicated (≥2)</span>
+              <span className="text-[11px] font-semibold">OAC Recommended</span>
               <div className="flex size-6 items-center justify-center rounded-md bg-amber-500/10 text-amber-600">
                 <ShieldAlert className="size-3.5" />
               </div>
@@ -380,7 +285,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
 
           <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold">Valvular AF</span>
+              <span className="text-[11px] font-semibold">Possible Valvular AF</span>
               <div className="flex size-6 items-center justify-center rounded-md bg-blue-500/10 text-blue-600">
                 <Activity className="size-3.5" />
               </div>
@@ -403,10 +308,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
               <Input
                 placeholder="Search by Patient Name, MRN (e.g. CTC0050673), or ID…"
                 value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
+                onChange={(e) => setQuery(e.target.value)}
                 className="pl-9 pr-8 text-xs h-9"
               />
               {query && (
@@ -425,8 +327,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
               <select
                 value={sortBy}
                 onChange={(e) => {
-                  setSortBy(e.target.value as SortOption);
-                  setCurrentPage(1);
+                  setSearch({ sort: e.target.value as SortOption });
                 }}
                 className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground outline-none shadow-2xs focus:ring-1 focus:ring-primary"
               >
@@ -444,8 +345,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
               <select
                 value={drugFilter}
                 onChange={(e) => {
-                  setDrugFilter(e.target.value);
-                  setCurrentPage(1);
+                  setSearch({ drug: e.target.value === "all" ? undefined : e.target.value });
                 }}
                 className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground outline-none shadow-2xs focus:ring-1 focus:ring-primary"
               >
@@ -454,6 +354,28 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                 <option value="apixaban">Apixaban</option>
                 <option value="dabigatran">Dabigatran</option>
                 <option value="rivaroxaban">Rivaroxaban</option>
+                <option value="edoxaban">Edoxaban</option>
+              </select>
+            </div>
+
+            {/* R-04: clinic of the encounter */}
+            <div className="flex items-center gap-1.5">
+              <select
+                aria-label="Clinic"
+                value={search.site ?? "all"}
+                onChange={(e) =>
+                  setSearch({
+                    site:
+                      e.target.value === "all"
+                        ? undefined
+                        : (e.target.value as "cardiology" | "inr"),
+                  })
+                }
+                className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground outline-none shadow-2xs focus:ring-1 focus:ring-primary"
+              >
+                <option value="all">All clinics</option>
+                <option value="cardiology">Cardiology</option>
+                <option value="inr">INR</option>
               </select>
             </div>
           </div>
@@ -463,26 +385,23 @@ export function PatientsPage({ patients }: PatientsPageProps) {
             <FilterBtn
               active={clinicalFilter === "all"}
               onClick={() => {
-                setClinicalFilter("all");
-                setCurrentPage(1);
+                setSearch({ clinical: "all" });
               }}
             >
-              All ({filtered.length})
+              All ({directory.total})
             </FilterBtn>
             <FilterBtn
               active={clinicalFilter === "stroke-risk"}
               onClick={() => {
-                setClinicalFilter("stroke-risk");
-                setCurrentPage(1);
+                setSearch({ clinical: "stroke-risk" });
               }}
             >
-              🔴 High Stroke Risk (≥2)
+              🔴 OAC Recommended
             </FilterBtn>
             <FilterBtn
               active={clinicalFilter === "bleeding-risk"}
               onClick={() => {
-                setClinicalFilter("bleeding-risk");
-                setCurrentPage(1);
+                setSearch({ clinical: "bleeding-risk" });
               }}
             >
               ⚠️ High Bleed Risk (≥3)
@@ -490,8 +409,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
             <FilterBtn
               active={clinicalFilter === "dose-alert"}
               onClick={() => {
-                setClinicalFilter("dose-alert");
-                setCurrentPage(1);
+                setSearch({ clinical: "dose-alert" });
               }}
             >
               💊 Dose / Safety Alert
@@ -499,17 +417,15 @@ export function PatientsPage({ patients }: PatientsPageProps) {
             <FilterBtn
               active={clinicalFilter === "valvular"}
               onClick={() => {
-                setClinicalFilter("valvular");
-                setCurrentPage(1);
+                setSearch({ clinical: "valvular" });
               }}
             >
-              🫀 Valvular AF
+              🫀 Possible Valvular AF
             </FilterBtn>
             <FilterBtn
               active={clinicalFilter === "no-alerts"}
               onClick={() => {
-                setClinicalFilter("no-alerts");
-                setCurrentPage(1);
+                setSearch({ clinical: "no-alerts" });
               }}
             >
               ✓ No Alerts
@@ -551,7 +467,10 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                     </p>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1">
+                  <div
+                    className="flex flex-col items-end gap-1"
+                    aria-label={countLabel(p.alerts_count, p.reminders_count)}
+                  >
                     {p.alerts_count > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-600 border border-rose-500/20">
                         <AlertTriangle className="size-3" /> {p.alerts_count} Alert
@@ -559,7 +478,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                       </span>
                     )}
                     {p.reminders_count > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 border border-sky-500/20">
                         <Bell className="size-3" /> {p.reminders_count} Reminder
                         {p.reminders_count > 1 ? "s" : ""}
                       </span>
@@ -570,12 +489,12 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                 <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-2 text-xs">
                   <div>
                     <span className="text-[10px] text-muted-foreground uppercase font-semibold">
-                      CHA₂DS₂-VA
+                      CHA₂DS₂-VASc
                     </span>
                     <p
-                      className={`font-bold font-mono ${(p.cha2ds2va_score ?? 0) >= 2 ? "text-amber-600" : "text-foreground"}`}
+                      className={`font-bold font-mono ${p.oac === "recommended" ? "text-amber-600" : "text-foreground"}`}
                     >
-                      Score: {p.cha2ds2va_score ?? 0}
+                      Score: {p.cha2ds2vasc_score ?? "—"}
                     </p>
                   </div>
                   <div>
@@ -585,7 +504,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                     <p
                       className={`font-bold font-mono ${(p.has_bled_score ?? 0) >= 3 ? "text-rose-600" : "text-foreground"}`}
                     >
-                      Score: {p.has_bled_score ?? 0}
+                      Score: {p.has_bled_score ?? "—"}
                     </p>
                   </div>
                 </div>
@@ -618,7 +537,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                   <th className="px-3 py-3">MRN</th>
                   <th className="px-3 py-3">Encounter Date</th>
                   <th className="px-3 py-3">Anticoagulant</th>
-                  <th className="px-3 py-3">CHA₂DS₂-VA</th>
+                  <th className="px-3 py-3">CHA₂DS₂-VASc</th>
                   <th className="px-3 py-3">HAS-BLED</th>
                   <th className="px-3 py-3">Clinical Alerts</th>
                   <th className="px-4 py-3 text-right">Action</th>
@@ -655,9 +574,9 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                             <p className="font-semibold text-foreground text-sm mt-0.5">{p.name}</p>
                             <p className="text-[11px] text-muted-foreground">
                               Age: {p.age} · {p.sex}
-                              {p.is_valvular && (
+                              {p.possible_valvular && (
                                 <span className="ml-1.5 inline-block font-semibold text-blue-600">
-                                  🫀 Valvular
+                                  🫀 Possible valvular AF
                                 </span>
                               )}
                             </p>
@@ -682,12 +601,12 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                       <td className="px-3 py-3">
                         <span
                           className={`inline-flex items-center rounded-lg px-2 py-1 font-bold font-mono ${
-                            (p.cha2ds2va_score ?? 0) >= 2
+                            p.oac === "recommended"
                               ? "bg-amber-500/10 text-amber-700 border border-amber-500/20"
                               : "bg-muted/40 text-muted-foreground border border-border"
                           }`}
                         >
-                          Score: {p.cha2ds2va_score ?? 0}
+                          Score: {p.cha2ds2vasc_score ?? "—"}
                         </span>
                       </td>
                       <td className="px-3 py-3">
@@ -698,11 +617,14 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                               : "bg-muted/40 text-muted-foreground border border-border"
                           }`}
                         >
-                          Score: {p.has_bled_score ?? 0}
+                          Score: {p.has_bled_score ?? "—"}
                         </span>
                       </td>
                       <td className="px-3 py-3">
-                        <div className="flex items-center gap-1.5">
+                        <div
+                          className="flex items-center gap-1.5"
+                          aria-label={countLabel(p.alerts_count, p.reminders_count)}
+                        >
                           {p.alerts_count > 0 && (
                             <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 font-bold text-rose-600 border border-rose-500/20">
                               <AlertTriangle className="size-3" />
@@ -710,7 +632,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                             </span>
                           )}
                           {p.reminders_count > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 font-bold text-amber-600 border border-amber-500/20">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-2 py-0.5 font-bold text-sky-700 border border-sky-500/20">
                               <Bell className="size-3" />
                               {p.reminders_count}
                             </span>
@@ -732,7 +654,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                     </tr>
                   );
                 })}
-                {filtered.length === 0 && (
+                {directory.total === 0 && (
                   <tr>
                     <td
                       colSpan={8}
@@ -757,13 +679,13 @@ export function PatientsPage({ patients }: PatientsPageProps) {
               </span>{" "}
               to{" "}
               <span className="font-semibold text-foreground">
-                {Math.min(currentPage * PAGE_SIZE, filtered.length)}
+                {Math.min(currentPage * PAGE_SIZE, directory.total)}
               </span>{" "}
-              of <span className="font-semibold text-foreground">{filtered.length}</span> patients
+              of <span className="font-semibold text-foreground">{directory.total}</span> patients
             </div>
             <div className="flex items-center gap-1">
               <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                onClick={() => navigate({ search: (prev) => ({ ...prev, page: currentPage - 1 }) })}
                 disabled={currentPage === 1}
                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium disabled:opacity-30 hover:bg-muted transition"
               >
@@ -773,7 +695,7 @@ export function PatientsPage({ patients }: PatientsPageProps) {
                 {currentPage} / {totalPages}
               </span>
               <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => navigate({ search: (prev) => ({ ...prev, page: currentPage + 1 }) })}
                 disabled={currentPage === totalPages}
                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium disabled:opacity-30 hover:bg-muted transition"
               >

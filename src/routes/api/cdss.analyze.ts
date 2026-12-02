@@ -27,12 +27,14 @@ export const Route = createFileRoute("/api/cdss/analyze")({
         const startedAt = Date.now();
         const requestId = makeRequestId();
 
-        // Auth (enforced only when a token is configured).
+        // Auth (S-01): fail closed. Accept the service token (EMR integration) or a clinician session.
+        const header = request.headers.get("authorization");
         const requiredToken = process.env.CDSS_API_TOKEN;
-        if (requiredToken) {
-          const header = request.headers.get("authorization") ?? "";
-          const provided = header.replace(/^Bearer\s+/i, "");
-          if (provided !== requiredToken) {
+        const serviceOk = !!requiredToken && header?.replace(/^Bearer\s+/i, "") === requiredToken;
+        const { verifyBearer } = await import("@/shared/auth/requireAuth.server");
+        const session = serviceOk ? null : await verifyBearer(header);
+        {
+          if (!serviceOk && !session) {
             return Response.json(
               {
                 success: false,
@@ -97,10 +99,14 @@ export const Route = createFileRoute("/api/cdss/analyze")({
           );
         }
 
+        // Clinician session: use this encounter's stored answers (AF confirmation, valve, symptoms).
+        if (session) {
+          const { attachClinicianState } = await import("@/shared/cdss/store.server");
+          [patient] = await attachClinicianState(session.db, [patient]);
+        }
         const inputs = parsed.clinician_inputs as ClinicianInputs | undefined;
         const merged = inputs ? mergePatient(patient, inputs) : patient;
-        const afConfirmed = inputs?.afConfirmed ?? null;
-        const result = evaluate(merged, { afConfirmed });
+        const result = evaluate(merged);
 
         const recommendations = result.alerts
           .filter((a) => a.recommendation)
@@ -113,6 +119,7 @@ export const Route = createFileRoute("/api/cdss/analyze")({
         return Response.json({
           // Unified envelope
           success: true,
+          cdss: result,
           alerts: result.alerts,
           scores: result.scores,
           recommendations,

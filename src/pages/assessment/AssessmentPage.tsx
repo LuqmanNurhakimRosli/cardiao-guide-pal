@@ -16,6 +16,19 @@ import {
 import { MissingDataCard } from "@/pages/assessment/components/MissingDataCard";
 import { ClinicGateBanner } from "@/pages/assessment/components/ClinicGateBanner";
 import {
+  RateControlCard,
+  ValveConfirmationCard,
+} from "@/pages/assessment/components/EncounterQuestions";
+import { useEncounterAnswer } from "@/pages/assessment/hooks/useEncounterAnswer";
+import { AWAITING_CONFIRMATION_REASON, NOT_RUN_CLINIC_REASON } from "@/shared/cdss/engine";
+import { DRUGS, valveFlags } from "@/shared/cdss/afcare-rules";
+import { parseBP } from "@/shared/cdss/rules/bloodPressure";
+import { CDSS_RULE_VERSION, CLINICAL_RULES } from "@/shared/cdss/ruleManifest";
+import { alertTone, countLabel } from "@/shared/cdss/alertTone";
+
+const CRCL_EGFR_TOOLTIP =
+  "CrCl and eGFR are different measures; DOAC doses use CrCl with actual body weight.";
+import {
   Heart,
   Activity,
   FlaskConical,
@@ -114,16 +127,15 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
       ),
     );
 
-    if (draftCdss.scores.cha2ds2va ?? draftCdss.scores.cha2ds2vasc) {
-      const s = (draftCdss.scores.cha2ds2va ?? draftCdss.scores.cha2ds2vasc)!;
-      const highRisk = s.total >= 2;
+    const vasc = draftCdss.scores.cha2ds2vasc;
+    if (vasc) {
       logScore({
         data: {
           patient_id: patient.patient_id,
-          score_name: "CHA2DS2-VA",
-          total: s.total,
+          score_name: "CHA2DS2-VASc",
+          total: vasc.total,
           source: changedKeys.length ? "hybrid" : "auto",
-          high_risk: highRisk,
+          high_risk: draftCdss.oac === "recommended",
         },
       }).catch(() => {});
     }
@@ -146,6 +158,24 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
 
   const livecdss = draftCdss;
   const isReal = (patient as any).cohort === "hospital" || patient.patient_id.startsWith("REAL-");
+  // U-01: findings and scores exist only once the CDSS has run for a confirmed AF encounter.
+  const ran = livecdss.status === "complete";
+  const scoreText = (v?: number) => (ran && v != null ? String(v) : "—");
+  const anticoagulant = patient.medications.find((m) =>
+    [...DRUGS.doac, ...DRUGS.vka].some((d) => m.name.toLowerCase().includes(d)),
+  );
+  const valve = valveFlags(patient.diagnoses);
+  const valveAnswer = patient.encounter_answers?.valve_confirmation;
+  const latestInr = [...(patient.labs.inr_results ?? [])].sort((a, b) =>
+    b.date.localeCompare(a.date),
+  )[0];
+  const ttr = livecdss.scores.ttr;
+  // Valid readings only (an empty "/" is not a reading), latest first.
+  const validBp = (patient.vitals.bp_readings ?? [])
+    .filter((r) => parseBP(r.value))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const { submit: submitAnswer, saving: savingAnswer } = useEncounterAnswer(patient.patient_id);
+  const panelLabel = countLabel(livecdss.alerts.length, livecdss.reminders.length);
 
   return (
     <AppShell selectedId={patient.patient_id} selectedName={patient.name}>
@@ -174,9 +204,13 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   >
                     {isReal ? "HASA UiTM" : "Benchmark Case"}
                   </span>
-                  {(patient as any).is_valvular && (
+                  {(valve.mitralStenosis || valve.prostheticValve) && (
                     <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-600 border border-blue-500/20">
-                      🫀 Valvular AF
+                      {valveAnswer === "moderate_severe_ms" || valveAnswer === "mechanical_valve"
+                        ? "Valvular AF (confirmed)"
+                        : valveAnswer === "not_significant"
+                          ? "Valve disease not significant"
+                          : "Possible valvular AF"}
                     </span>
                   )}
                 </div>
@@ -208,26 +242,42 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                 <Pill className="size-3.5 text-primary" />
                 <span className="text-muted-foreground font-medium">Active Rx:</span>
                 <span className="font-bold text-foreground font-mono">
-                  {patient.current_anticoagulant ?? "None"}
+                  {anticoagulant
+                    ? `${anticoagulant.name} ${anticoagulant.dose ?? ""}`.trim()
+                    : "No anticoagulant"}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs shadow-2xs">
                 <ShieldAlert className="size-3.5 text-red-500" />
-                <span className="text-muted-foreground font-medium">CHA₂DS₂-VA:</span>
+                <span className="text-muted-foreground font-medium">CHA₂DS₂-VASc:</span>
                 <span className="font-bold text-foreground font-mono">
-                  {livecdss.scores.cha2ds2va?.total ?? livecdss.scores.cha2ds2vasc?.total ?? 0}
+                  {scoreText(livecdss.scores.cha2ds2vasc?.total)}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs shadow-2xs">
                 <Heart className="size-3.5 text-amber-500" />
                 <span className="text-muted-foreground font-medium">HAS-BLED:</span>
                 <span className="font-bold text-foreground font-mono">
-                  {livecdss.scores.hasbled?.total ?? 0}
+                  {scoreText(livecdss.scores.hasbled?.total)}
                 </span>
               </div>
             </div>
           </div>
         </div>
+
+        {patient.data_notes && patient.data_notes.length > 0 && (
+          <div
+            role="note"
+            className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+          >
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <ul className="space-y-0.5">
+              {patient.data_notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Clinical Grid Layout (Responsive 3-Column on Desktop, Stacked on Mobile/Tablet) */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr_340px]">
@@ -273,7 +323,9 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   ))}
                 </div>
                 <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-                  <p className="font-semibold text-foreground text-[11px] mb-0.5">Recorded Rhythm:</p>
+                  <p className="font-semibold text-foreground text-[11px] mb-0.5">
+                    Recorded Rhythm:
+                  </p>
                   <p className="font-mono text-xs text-foreground/90 font-medium">
                     {patient.ecg_results.join(", ") || "Atrial Fibrillation"}
                   </p>
@@ -296,51 +348,40 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
           {/* CENTER: CDSS Calculation Engine & Interactive Scorers */}
           <section className="space-y-3">
             {!livecdss.clinicEligible ? (
-              <ClinicGateBanner clinic={patient.clinic_location} reason={livecdss.reason} />
+              <ClinicGateBanner clinic={patient.clinic_location} />
             ) : (
               <div className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3.5 py-2.5 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-emerald-500 animate-pulse-dot" />
                   <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                    CDSS Decision Engine Online
+                    CDSS Decision Engine Online ·{" "}
+                    {livecdss.clinic === "inr" ? "INR Clinic" : "Cardiology Clinic"}
                   </span>
                 </div>
-                <span className="text-[11px] text-muted-foreground font-mono">v2026.08.26</span>
+                <span className="text-[11px] text-muted-foreground font-mono">
+                  rules v{CDSS_RULE_VERSION}
+                </span>
               </div>
             )}
 
             {livecdss.clinicEligible && livecdss.afEvidence.length > 0 && (
-              <AfEvidenceCard
-                evidence={livecdss.afEvidence}
-                confirmed={draft.afConfirmed ?? livecdss.afConfirmed}
-              />
+              <AfEvidenceCard evidence={livecdss.afEvidence} confirmed={livecdss.afConfirmed} />
             )}
 
             <AfConfirmationModal
-              open={
-                livecdss.clinicEligible &&
-                livecdss.afEvidence.length > 0 &&
-                (draft.afConfirmed ?? null) === null
-              }
+              open={livecdss.status === "awaiting_confirmation" && !savingAnswer}
               evidence={livecdss.afEvidence}
-              onConfirm={async () => {
-                await commitField("afConfirmed", true);
-              }}
-              onReject={async () => {
-                await commitField("afConfirmed", false);
-              }}
+              onConfirm={() => submitAnswer({ question: "af_confirmed", answer: true })}
+              onReject={() => submitAnswer({ question: "af_confirmed", answer: false })}
             />
 
+            {ran && <ValveConfirmationCard patient={patient} cdss={livecdss} />}
+
             <Cha2ds2VaConfirmationModal
-              open={
-                manualScoreModal === "cha" ||
-                (livecdss.clinicEligible &&
-                  (draft.afConfirmed ?? livecdss.afConfirmed) === true &&
-                  (draft.chaConfirmed ?? null) === null)
-              }
+              open={manualScoreModal === "cha" || (ran && (draft.chaConfirmed ?? null) === null)}
               patient={patient}
               draft={draft}
-              score={livecdss.scores.cha2ds2va?.total ?? livecdss.scores.cha2ds2vasc?.total ?? 0}
+              score={livecdss.scores.cha2ds2vasc?.total ?? 0}
               setField={setField}
               onConfirm={async () => {
                 await commitField("chaConfirmed", true);
@@ -358,8 +399,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
             <HasBledConfirmationModal
               open={
                 manualScoreModal === "hasbled" ||
-                (livecdss.clinicEligible &&
-                  (draft.afConfirmed ?? livecdss.afConfirmed) === true &&
+                (ran &&
                   (draft.chaConfirmed ?? null) === true &&
                   (draft.hasBledConfirmed ?? null) === null)
               }
@@ -392,24 +432,36 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
               icon={<Activity className="size-4 text-blue-600" />}
               title="Vitals & Encounters"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Stat
-                  label="BP Latest"
-                  value={patient.vitals.bp_latest ?? "—"}
-                  subLabel={patient.vitals.bp_second ? `Prior: ${patient.vitals.bp_second}` : "Latest recorded BP"}
-                  flag={patient.vitals.bp_latest ? Number(patient.vitals.bp_latest.split("/")[0]) >= 140 : false}
-                />
-                <Stat
-                  label="BP Prior"
-                  value={patient.vitals.bp_second ?? "—"}
-                  subLabel="Confirmation Reading"
-                  flag={patient.vitals.bp_second ? Number(patient.vitals.bp_second.split("/")[0]) >= 140 : false}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[0, 1].map((i) => {
+                  const r = validBp[i];
+                  const sys = r ? (parseBP(r.value)?.sys ?? 0) : 0;
+                  return (
+                    <Stat
+                      key={i}
+                      label={i === 0 ? "BP Latest" : "BP Second"}
+                      value={r?.value ?? "—"}
+                      subLabel={r?.date ? `Measured: ${r.date}` : "No valid reading"}
+                      flag={sys > 140}
+                    />
+                  );
+                })}
                 <Stat
                   label="Weight"
                   value={patient.vitals.weight ? `${patient.vitals.weight} kg` : "—"}
-                  subLabel="Used in DOAC & CrCl dosing"
+                  subLabel="Actual weight · used for CrCl"
                   flag={patient.vitals.weight ? patient.vitals.weight <= 60 : false}
+                />
+                <Stat
+                  label="Resting HR"
+                  value={
+                    patient.vitals.heart_rate != null ? `${patient.vitals.heart_rate} bpm` : "—"
+                  }
+                  subLabel={patient.vitals.heart_rate_date ?? "Not recorded"}
+                  flag={
+                    patient.vitals.heart_rate != null &&
+                    (patient.vitals.heart_rate >= 110 || patient.vitals.heart_rate < 60)
+                  }
                 />
               </div>
             </Section>
@@ -436,26 +488,32 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   flag={(patient.labs.creatinine ?? 0) >= 133}
                 />
                 <Stat
-                  label="eGFR"
-                  value={
-                    patient.labs.egfr
-                      ? `${patient.labs.egfr} mL/min`
-                      : patient.labs.egfr_record?.value
-                        ? `${patient.labs.egfr_record.value} mL/min`
-                        : "—"
+                  label="CrCl (Cockcroft-Gault, mL/min) — used for DOAC dosing"
+                  value={livecdss.scores.clcr != null ? `${livecdss.scores.clcr} mL/min` : "—"}
+                  subLabel={
+                    livecdss.scores.clcr != null
+                      ? "Actual body weight"
+                      : "Needs weight and creatinine"
                   }
-                  subLabel="Standardized 1.73m²"
-                  badge="EMR Direct"
-                  flag={(patient.labs.egfr ?? patient.labs.egfr_record?.value ?? 100) < 60}
-                  title="Estimated GFR direct from laboratory biochemistry report"
-                />
-                <Stat
-                  label="CrCl (CG)"
-                  value={livecdss.scores.clcr ? `${livecdss.scores.clcr} mL/min` : "No Data"}
-                  subLabel="Cockcroft-Gault (DOAC)"
                   badge="DOAC"
                   flag={(livecdss.scores.clcr ?? 100) < 50}
-                  title="Calculated via Cockcroft-Gault: (140 - Age) × Weight (kg) × [1.23 male / 1.04 female] / Serum Creatinine (µmol/L)"
+                  title={CRCL_EGFR_TOOLTIP}
+                />
+                <Stat
+                  label="eGFR (lab, mL/min/1.73 m²)"
+                  value={
+                    patient.labs.egfr_record?.value != null
+                      ? `${patient.labs.egfr_record.value}`
+                      : "—"
+                  }
+                  subLabel={
+                    patient.labs.egfr_record?.date
+                      ? `Reported: ${patient.labs.egfr_record.date}`
+                      : "Not reported by lab"
+                  }
+                  badge="Lab"
+                  flag={(patient.labs.egfr_record?.value ?? 100) < 60}
+                  title={CRCL_EGFR_TOOLTIP}
                 />
                 <Stat
                   label="HbA1c"
@@ -471,21 +529,28 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   flag={(patient.labs.hba1c ?? 0) > 7.0}
                 />
                 <Stat
-                  label="INR / PINRR"
+                  label="Warfarin INR / TTR"
                   value={
-                    patient.labs.inr_latest
-                      ? `Latest: ${patient.labs.inr_latest}`
-                      : livecdss.scores.pinrr != null
-                        ? `${livecdss.scores.pinrr}% TTR`
-                        : "—"
+                    ttr
+                      ? `TTR ${ttr.percent}%`
+                      : ttr === null
+                        ? "TTR —"
+                        : latestInr
+                          ? `INR ${latestInr.value}`
+                          : "—"
                   }
                   subLabel={
-                    livecdss.scores.pinrr != null
-                      ? `PINRR: ${livecdss.scores.pinrr}% in range`
-                      : "Target INR 2.0–3.0"
+                    ttr
+                      ? `Rosendaal, ${ttr.count} INR, ${ttr.days} days (${ttr.start} – ${ttr.end})`
+                      : ttr === null
+                        ? "Insufficient INR data to calculate TTR"
+                        : latestInr
+                          ? `Latest INR ${latestInr.date} · target 2.0–3.0`
+                          : "Not on warfarin"
                   }
                   badge="Warfarin"
-                  flag={(livecdss.scores.pinrr ?? 100) < 56}
+                  flag={ttr != null && ttr.percent < CLINICAL_RULES.ttr.alertBelowPercent}
+                  title="TTR by Rosendaal linear interpolation over the last 12 months (INR 2.0–3.0). Target ≥60% (MOH AC-MTAC)."
                 />
               </div>
             </Section>
@@ -517,8 +582,10 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
               </ul>
             </Section>
 
-            {livecdss.clinicEligible && (draft.afConfirmed ?? livecdss.afConfirmed) === true && (
+            {ran && (
               <>
+                <RateControlCard patient={patient} cdss={livecdss} />
+
                 <Cha2ds2VascHybrid
                   patient={patient}
                   draft={draft}
@@ -549,9 +616,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         <span className="flex size-2.5 rounded-full bg-emerald-500" />
                       )}
                       <p className="text-xs font-bold text-foreground">
-                        {dirty
-                          ? "Unsaved Clinician Input Changes"
-                          : "✓ Saved & CDSS Recalculated!"}
+                        {dirty ? "Unsaved Clinician Input Changes" : "✓ Saved & CDSS Recalculated!"}
                       </p>
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -586,17 +651,51 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
           <aside className="lg:sticky lg:top-4 lg:self-start space-y-3">
             <div className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
               <div className="border-b border-border bg-muted/40 px-4 py-3">
-                <h2 className="text-sm font-bold text-foreground">Combined Alert Panel</h2>
+                <h2 className="text-sm font-bold text-foreground">
+                  AF CDSS Combined Clinical Alert Panel
+                </h2>
                 <div className="flex items-center justify-between mt-1 text-[11px] text-muted-foreground font-mono">
                   <span>{loading ? "⏳ Evaluating…" : `Source: ${source}`}</span>
-                  <span className="font-semibold text-foreground">
-                    {livecdss.alerts.length} Alert{livecdss.alerts.length !== 1 ? "s" : ""}
-                  </span>
+                  {ran && (
+                    <span className="font-semibold text-foreground" aria-label={panelLabel}>
+                      {panelLabel}
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="p-3.5 space-y-3">
-                {incompleteCha && (
+                {!ran && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-border bg-muted/40 p-4 text-xs"
+                  >
+                    <p className="text-sm font-bold text-foreground">
+                      {livecdss.status === "awaiting_confirmation"
+                        ? AWAITING_CONFIRMATION_REASON
+                        : livecdss.status === "not_run_clinic"
+                          ? NOT_RUN_CLINIC_REASON
+                          : livecdss.status === "af_rejected"
+                            ? "AF not confirmed — CDSS workflow terminated"
+                            : "No AF evidence — CDSS workflow ended"}
+                    </p>
+                    <p className="mt-1 text-muted-foreground leading-relaxed">
+                      No alerts or reminders have been generated for this encounter.
+                    </p>
+                    {livecdss.status === "awaiting_confirmation" && (
+                      <Button
+                        size="sm"
+                        className="mt-3 h-11 w-full text-xs font-semibold"
+                        disabled={savingAnswer}
+                        onClick={() => submitAnswer({ question: "af_confirmed", answer: true })}
+                      >
+                        Confirm AF diagnosis
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {ran && incompleteCha && (
                   <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-900 dark:text-amber-200">
                     <AlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
                     <p className="leading-snug">
@@ -606,37 +705,45 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   </div>
                 )}
 
-                {livecdss.alerts.length > 0 && (
+                {ran && livecdss.alerts.length > 0 && (
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-rose-600 mb-2">
-                      Critical Alerts ({livecdss.alerts.length})
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-foreground/70 mb-2">
+                      Alerts ({livecdss.alerts.length})
                     </p>
                     <ul className="space-y-2">
-                      {livecdss.alerts.map((al) => (
-                        <li
-                          key={al.id}
-                          className="rounded-lg border border-l-4 border-rose-500/30 border-l-rose-500 bg-rose-500/5 p-2.5 text-xs"
-                        >
-                          <p className="font-bold text-foreground leading-snug">{al.title}</p>
-                          <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
-                            {al.detail}
-                          </p>
-                        </li>
-                      ))}
+                      {livecdss.alerts.map((al) => {
+                        const tone = alertTone(al);
+                        return (
+                          <li
+                            key={al.id}
+                            className={`rounded-lg border border-l-4 p-2.5 text-xs ${tone.card}`}
+                          >
+                            <p
+                              className={`text-[9px] font-bold uppercase tracking-wider ${tone.text}`}
+                            >
+                              {tone.label}
+                            </p>
+                            <p className="font-bold text-foreground leading-snug">{al.title}</p>
+                            <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                              {al.detail}
+                            </p>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 )}
 
-                {livecdss.reminders.length > 0 && (
+                {ran && livecdss.reminders.length > 0 && (
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-2">
-                      Data Reminders ({livecdss.reminders.length})
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-2">
+                      Reminders ({livecdss.reminders.length})
                     </p>
                     <ul className="space-y-2">
                       {livecdss.reminders.map((al) => (
                         <li
                           key={al.id}
-                          className="rounded-lg border border-l-4 border-amber-500/30 border-l-amber-500 bg-amber-500/5 p-2.5 text-xs"
+                          className={`rounded-lg border border-l-4 p-2.5 text-xs ${alertTone(al).card}`}
                         >
                           <p className="font-semibold text-foreground leading-snug">{al.title}</p>
                         </li>
@@ -645,28 +752,25 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   </div>
                 )}
 
-                {livecdss.alerts.length === 0 && livecdss.reminders.length === 0 && (
-                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 text-center text-xs">
-                    <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-xs">
-                      <CheckCircle2 className="size-5" />
-                    </div>
-                    <p className="text-sm font-bold text-foreground">All Protocols Verified</p>
-                    <p className="text-xs text-muted-foreground mt-1 max-w-[240px] mx-auto leading-relaxed">
-                      Patient medication, stroke risk, and clinical monitoring align fully with guidelines.
+                {ran && livecdss.alerts.length === 0 && livecdss.reminders.length === 0 && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-border bg-muted/40 p-4 text-xs"
+                  >
+                    <p className="font-bold text-foreground">
+                      No alerts or reminders for this encounter
                     </p>
-                    <div className="mt-4 pt-3 border-t border-emerald-500/20">
-                      <Link
-                        to="/summary"
-                        search={{ p: patient.patient_id }}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline"
-                      >
-                        <ClipboardList className="size-3.5" /> View Consultation Summary
-                      </Link>
-                    </div>
+                    <Link
+                      to="/summary"
+                      search={{ p: patient.patient_id }}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                    >
+                      <ClipboardList className="size-3.5" /> View Consultation Summary
+                    </Link>
                   </div>
                 )}
 
-                {(livecdss.alerts.length > 0 || livecdss.reminders.length > 0) && (
+                {ran && (livecdss.alerts.length > 0 || livecdss.reminders.length > 0) && (
                   <Link to="/alerts" search={{ p: patient.patient_id }} className="block pt-1">
                     <Button
                       className="w-full text-xs font-semibold shadow-xs"
@@ -769,4 +873,3 @@ function Stat({
     </div>
   );
 }
-

@@ -3,6 +3,7 @@ import type { Patient } from "@/shared/cdss/types";
 import type { ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
 import { Input } from "@/shared/components/ui/input";
 import { CheckCircle2, PencilLine, AlertTriangle, Info } from "lucide-react";
+import { oacDecision } from "@/shared/cdss/afcare-rules";
 import { CLINICAL_RULES } from "@/shared/cdss/ruleManifest";
 
 type Sex = "male" | "female";
@@ -46,7 +47,7 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
   const age = resolve<number>(patient.age_at_encounter ?? patient.age, draft.age);
   const sex = resolve<Sex>(patient.sex, draft.sex);
 
-  const fields = [chf, htn, dm, stroke, vasc, age];
+  const fields = [chf, htn, dm, stroke, vasc, age, sex];
   const complete = fields.every((f) => f.value !== undefined);
   const anyManual = fields.some((f) => f.source === "manual");
   const allManual = fields.every((f) => f.source === "manual");
@@ -60,12 +61,13 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
       Diabetes: dm.value ? 1 : 0,
       "Stroke/TIA": stroke.value ? 2 : 0,
       "Vascular disease": vasc.value ? 1 : 0,
+      "Sex category (female)": sex.value === "female" ? 1 : 0,
     };
     return {
       breakdown,
       total: Object.values(breakdown).reduce((s, v) => s + v, 0),
     };
-  }, [chf.value, htn.value, age.value, dm.value, stroke.value, vasc.value]);
+  }, [chf.value, htn.value, age.value, dm.value, stroke.value, vasc.value, sex.value]);
 
   const source: Cha2VaState["source"] = !complete
     ? "hybrid"
@@ -75,14 +77,17 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
         : "hybrid"
       : "auto";
 
-  const threshold = "≥2";
-  const highRisk = complete && totals.total >= CLINICAL_RULES.cha2ds2va.alertThreshold;
+  // L-01: sex-specific thresholds (recommend ≥2 male / ≥3 female; consider 1 / 2).
+  const s: Sex = sex.value ?? "male";
+  const threshold = `≥${CLINICAL_RULES.stroke.recommend[s]} (${s})`;
+  const decision = complete ? oacDecision(totals.total, s) : null;
+  const highRisk = decision === "recommended";
 
   return (
     <div className="rounded-md border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold">CHA₂DS₂-VA (hybrid · live)</h3>
+          <h3 className="text-sm font-semibold">CHA₂DS₂-VASc (hybrid · live)</h3>
           {onOpenModal && (
             <button
               type="button"
@@ -173,15 +178,20 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
 
       {highRisk && (
         <p className="mt-2 text-xs font-medium text-[var(--clinical-alert)]">
-          Score {totals.total} ({threshold} threshold) — oral anticoagulation indicated for stroke
+          Score {totals.total} ({threshold} threshold) — oral anticoagulation recommended for stroke
           prevention.
+        </p>
+      )}
+      {decision === "consider" && (
+        <p className="mt-2 text-xs font-medium text-[var(--clinical-warn)]">
+          Score {totals.total} — oral anticoagulation should be considered (shared decision-making).
         </p>
       )}
 
       <p className="mt-2 flex items-start gap-1 text-[10px] italic text-muted-foreground">
         <Info className="mt-0.5 size-3 shrink-0" />
-        Sex category (Sc) removed in CHA₂DS₂-VA per 2026.08.26 amendment. Single threshold ≥2
-        applies to all patients.
+        CHA₂DS₂-VASc with female sex +1 and sex-specific thresholds (ESC 2020 / ACC-AHA 2023):
+        recommend ≥2 male, ≥3 female; consider 1 male, 2 female.
       </p>
     </div>
   );

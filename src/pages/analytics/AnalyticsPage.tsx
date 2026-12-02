@@ -17,26 +17,11 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 
+import type { PatientRow } from "@/shared/cdss/patientDirectory";
+
 type CohortFilter = "all" | "benchmark" | "hospital";
 
-export interface PatientRow {
-  patient_id: string;
-  mrn?: string;
-  name: string;
-  age: number;
-  sex: string;
-  clinic_location: string;
-  cohort?: "benchmark" | "hospital";
-  af_status: string;
-  cha2ds2va_score?: number;
-  has_bled_score?: number;
-  is_valvular?: boolean;
-  active_drug?: string;
-  has_dose_alert?: boolean;
-  alerts_count: number;
-  reminders_count: number;
-  executed: boolean;
-}
+export type { PatientRow } from "@/shared/cdss/patientDirectory";
 
 interface AnalyticsPageProps {
   patients: PatientRow[];
@@ -56,11 +41,11 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
 
   const n = filteredPatients.length || 1;
 
-  // CHA2DS2-VA Distribution
+  // CHA2DS2-VASc Distribution
   const chaDist = useMemo(() => {
     const counts: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
     filteredPatients.forEach((p: PatientRow) => {
-      const score = Math.min(p.cha2ds2va_score ?? 0, 7);
+      const score = Math.min(p.cha2ds2vasc_score ?? 0, 7);
       counts[score] = (counts[score] || 0) + 1;
     });
     return counts;
@@ -95,13 +80,13 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
 
   // Key KPI metrics
   const highStrokeRisk = filteredPatients.filter(
-    (p: PatientRow) => (p.cha2ds2va_score ?? 0) >= 2,
+    (p: PatientRow) => p.oac === "recommended" || p.oac === "valvular",
   ).length;
   const highBleedRisk = filteredPatients.filter(
     (p: PatientRow) => (p.has_bled_score ?? 0) >= 3,
   ).length;
   const doseAlertCount = filteredPatients.filter((p: PatientRow) => p.has_dose_alert).length;
-  const valvularCount = filteredPatients.filter((p: PatientRow) => p.is_valvular).length;
+  const valvularCount = filteredPatients.filter((p: PatientRow) => p.possible_valvular).length;
   const totalAlerts = filteredPatients.reduce(
     (sum: number, p: PatientRow) => sum + p.alerts_count,
     0,
@@ -118,8 +103,8 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
       "Cohort",
       "AF Status",
       "Anticoagulant",
-      "Valvular AF",
-      "CHA2DS2-VA Score",
+      "Possible Valvular AF (code)",
+      "CHA2DS2-VASc Score",
       "Stroke Risk Category",
       "HAS-BLED Score",
       "Bleeding Risk Category",
@@ -135,13 +120,17 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
       p.cohort || "benchmark",
       p.af_status,
       p.active_drug || "Warfarin",
-      p.is_valvular ? "Yes" : "No",
-      p.cha2ds2va_score ?? 0,
-      (p.cha2ds2va_score ?? 0) >= 2
-        ? "High (OAC Indicated)"
-        : (p.cha2ds2va_score ?? 0) === 1
-          ? "Intermediate"
-          : "Low",
+      p.possible_valvular ? "Yes" : "No",
+      p.cha2ds2vasc_score ?? "",
+      p.oac === "recommended"
+        ? "OAC recommended"
+        : p.oac === "consider"
+          ? "OAC to consider"
+          : p.oac === "valvular"
+            ? "Valvular AF (warfarin)"
+            : p.oac
+              ? "OAC not indicated"
+              : "",
       p.has_bled_score ?? 0,
       (p.has_bled_score ?? 0) >= 3 ? "High Bleed Risk" : "Low-Mod Bleed Risk",
       p.alerts_count,
@@ -293,7 +282,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               </span>
             </div>
             <div className="mt-2 text-[11px] text-amber-800 dark:text-amber-200">
-              CHA₂DS₂-VA Score ≥ 2 (ESC Class I)
+              CHA₂DS₂-VASc ≥2 men / ≥3 women (OAC recommended)
             </div>
           </div>
 
@@ -350,10 +339,10 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               <div>
                 <h3 className="text-sm font-bold flex items-center gap-1.5 text-foreground">
                   <TrendingUp className="size-4 text-primary" />
-                  CHA₂DS₂-VA Stroke Risk Stratification
+                  CHA₂DS₂-VASc Stroke Risk Stratification
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Score ≥2 indicates oral anticoagulation (2024 ESC Guideline).
+                  OAC recommended at ≥2 (men) or ≥3 (women): ESC 2020 / ACC-AHA 2023 thresholds.
                 </p>
               </div>
               <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 border border-amber-500/20 font-mono">
@@ -365,7 +354,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               {[0, 1, 2, 3, 4, 5, 6, 7].map((score) => {
                 const count = chaDist[score] || 0;
                 const pct = ((count / n) * 100).toFixed(1);
-                const isHigh = score >= 2;
+                const isHigh = score >= 3; // recommended for both sexes
                 return (
                   <div key={score} className="flex items-center gap-2 text-xs">
                     <span className="w-16 font-mono font-medium text-muted-foreground">
@@ -462,7 +451,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
           <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
             <h3 className="text-sm font-bold flex items-center gap-1.5 mb-1 text-foreground">
               <Activity className="size-4 text-blue-500" />
-              Valvular AF (Mitral Stenosis / MVR)
+              Possible Valvular AF (code; needs confirmation)
             </h3>
             <p className="text-[11px] text-muted-foreground mb-3">
               Per AHA/ESC guidelines, DOACs are contraindicated in moderate-severe MS / Mechanical
@@ -542,10 +531,10 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               <tbody className="divide-y divide-border/60">
                 <tr>
                   <td className="px-4 py-3 font-semibold text-foreground">
-                    Stroke Risk (CHA₂DS₂-VA)
+                    Stroke Risk (CHA₂DS₂-VASc)
                   </td>
                   <td className="px-4 py-3 text-muted-foreground font-mono">
-                    2024 ESC (Threshold ≥2)
+                    ESC 2020 / ACC-AHA 2023 (≥2 M, ≥3 F)
                   </td>
                   <td className="px-4 py-3 font-bold text-amber-700 dark:text-amber-300 font-mono">
                     {highStrokeRisk} patients ({((highStrokeRisk / n) * 100).toFixed(1)}%)
@@ -591,7 +580,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                 </tr>
                 <tr>
                   <td className="px-4 py-3 font-semibold text-foreground">
-                    Valvular AF Contraindication
+                    Possible Valvular AF (unconfirmed codes)
                   </td>
                   <td className="px-4 py-3 text-muted-foreground font-mono">
                     AHA / ESC Guidelines

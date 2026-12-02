@@ -1,119 +1,169 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { evaluate } from "@/shared/cdss/engine";
-import { CDSS_ENGINE_VERSION } from "@/shared/cdss/config";
-import { CDSS_RULE_VERSION } from "@/shared/cdss/ruleManifest";
 import { classifyDateWindow } from "@/shared/cdss/researchTimeline";
+import { valveFlags } from "@/shared/cdss/afcare-rules";
+import {
+  buildDirectoryPage,
+  directoryQuerySchema,
+  DIRECTORY_MAX_PAGE_SIZE,
+  filterAndSort,
+  type PatientRow,
+} from "@/shared/cdss/patientDirectory";
+import { requireAuth } from "@/shared/auth/requireAuth";
+import type { Session } from "@/shared/auth/requireAuth.server";
 import type { Patient, AuditEntry, ClinicianAction } from "@/shared/cdss/types";
 
-// In-memory stores (persisted across live requests during session)
-const auditLog: AuditEntry[] = [];
-const actionsByPatient: Record<string, Record<string, AuditEntry>> = {};
-const medOrders: Record<string, Record<string, string>> = {};
-const consultationNotesByPatient: Record<string, NonNullable<Patient["clinician_plan"]>> = {};
-
-async function loadPatient(id: string): Promise<Patient | undefined> {
+async function emr() {
   const { getEmrAdapter } = await import("@/shared/lib/emr/index.server");
-  return getEmrAdapter().getPatient(id);
+  return getEmrAdapter();
 }
-async function loadAllPatients(): Promise<Patient[]> {
-  const { getEmrAdapter } = await import("@/shared/lib/emr/index.server");
-  return getEmrAdapter().listPatients();
+async function store() {
+  return import("@/shared/cdss/store.server");
 }
 
-export const listPatients = createServerFn({ method: "GET" }).handler(async () => {
-  const patients = await loadAllPatients();
-  return patients.map((p) => ({
+async function withClinicianState(db: Session["db"], patients: Patient[]): Promise<Patient[]> {
+  return (await store()).attachClinicianState(db, patients);
+}
+
+async function loadPatientState(db: Session["db"], id: string): Promise<Patient> {
+  const patient = await (await emr()).getPatient(id);
+  if (!patient) throw new Error("Patient not found");
+  const [withState] = await withClinicianState(db, [patient]);
+  return withState;
+}
+
+const cohortOf = (p: Patient): PatientRow["cohort"] =>
+  (p as { cohort?: PatientRow["cohort"] }).cohort ??
+  (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark");
+
+/**
+ * Directory / analytics row. Scores are a screening preview (as if AF were confirmed),
+ * unless the clinician rejected AF for this encounter; af_confirmed shows the real status.
+ */
+function toPatientRow(p: Patient): PatientRow {
+  const confirmed = p.encounter_answers?.af_confirmed;
+  const cdss = evaluate(p, { afConfirmed: confirmed === false ? false : true });
+  let af_status = "No AF";
+  if (!cdss.clinicEligible) af_status = "CDSS not run";
+  else if (cdss.hasAF) af_status = confirmed === false ? "AF rejected" : "AF";
+
+  return {
     patient_id: p.patient_id,
     mrn: p.mrn,
     name: p.name,
     age: p.age_at_encounter ?? p.age,
     sex: p.sex,
     clinic_location: p.clinic_location,
-    cohort: (p as any).cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark"),
-  }));
-});
-
-export const listPatientsWithAlerts = createServerFn({ method: "GET" }).handler(async () => {
-  const patients = await loadAllPatients();
-  return patients.map((p) => {
-    const orders = medOrders[p.patient_id] ?? {};
-    const notes = consultationNotesByPatient[p.patient_id];
-    const patched: Patient = {
-      ...p,
-      medications: p.medications.map((m) => (orders[m.name] ? { ...m, dose: orders[m.name] } : m)),
-      clinician_plan: {
-        ...p.clinician_plan,
-        ...notes,
-      },
-    };
-    const cdss = evaluate(patched, { afConfirmed: true });
-    let af_status = "No AF";
-    if (!cdss.clinicEligible) af_status = "CDSS N/A";
-    else if (cdss.afEvidence.length > 0) af_status = "AF";
-
-    const chaScore = cdss.scores.cha2ds2va?.total ?? 0;
-    const hasBledScore = cdss.scores.hasbled?.total ?? 0;
-    const isValvular = (p.diagnoses || []).some((d) =>
-      ["I05.0", "I05.2", "I08.0", "Z95.2"].includes(d),
-    );
-    const activeDrug =
+    cohort: cohortOf(p),
+    af_status,
+    af_confirmed: confirmed ?? null,
+    cha2ds2vasc_score: cdss.scores.cha2ds2vasc?.total,
+    has_bled_score: cdss.scores.hasbled?.total,
+    oac: cdss.oac,
+    possible_valvular: (() => {
+      const f = valveFlags(p.diagnoses);
+      return f.mitralStenosis || f.prostheticValve;
+    })(),
+    clinic: cdss.clinic,
+    active_drug:
       p.medications.find((m) =>
-        ["Warfarin", "Apixaban", "Dabigatran", "Rivaroxaban", "Edoxaban"].some((d) =>
-          m.name.toLowerCase().includes(d.toLowerCase()),
+        ["warfarin", "apixaban", "dabigatran", "rivaroxaban", "edoxaban"].some((d) =>
+          m.name.toLowerCase().includes(d),
         ),
-      )?.name ?? "None";
+      )?.name ?? "None",
+    has_dose_alert: cdss.has_dose_alert,
+    alerts_count: cdss.alerts.length,
+    reminders_count: cdss.reminders.length,
+    visit_date: p.encounter?.clinic_date,
+    visit_id: p.encounter?.visit_id,
+    executed: cdss.executed,
+    clinic_eligible: cdss.clinicEligible,
+  };
+}
 
-    const hasDoseAlert = cdss.alerts.some((a) =>
-      ["renal-dose", "age-dose", "weight-dose", "contraindication"].includes(a.category),
+async function allRows(db: Session["db"]): Promise<PatientRow[]> {
+  const patients = await withClinicianState(db, await (await emr()).listPatients());
+  return patients.map(toPatientRow);
+}
+
+/** Patient picker: one page (≤50) of identification fields only. */
+export const listPatients = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .inputValidator((d?: { limit?: number }) => d ?? {})
+  .handler(async ({ data }) => {
+    const limit = Math.min(
+      Math.max(1, data.limit ?? DIRECTORY_MAX_PAGE_SIZE),
+      DIRECTORY_MAX_PAGE_SIZE,
     );
-
-    return {
+    const patients = await (await emr()).listPatients();
+    return patients.slice(0, limit).map((p) => ({
       patient_id: p.patient_id,
       mrn: p.mrn,
       name: p.name,
-      age: p.age_at_encounter ?? p.age,
-      sex: p.sex,
-      clinic_location: p.clinic_location,
-      cohort: (p as any).cohort ?? (p.patient_id.startsWith("REAL-") ? "hospital" : "benchmark"),
-      af_status,
-      cha2ds2va_score: chaScore,
-      has_bled_score: hasBledScore,
-      is_valvular: isValvular,
-      active_drug: activeDrug,
-      has_dose_alert: hasDoseAlert,
-      alerts_count: cdss.alerts.length,
-      reminders_count: cdss.reminders.length,
-      visit_date: p.encounter?.clinic_date ?? "2024-04-15",
-      visit_id: p.encounter?.visit_id,
-      executed: cdss.executed,
-      clinic_eligible: cdss.clinicEligible,
-    };
+    }));
   });
-});
 
+/** S-02: /patients directory — filtered, sorted and paged on the server (≤50 rows). */
+export const listPatientsPage = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .inputValidator((d: unknown) => directoryQuerySchema.parse(d ?? {}))
+  .handler(async ({ data, context }) =>
+    buildDirectoryPage(await allRows(context.db), data, DIRECTORY_MAX_PAGE_SIZE),
+  );
+
+/** CSV export of the current directory filter (explicit, signed-in action). */
+export const exportPatientsCsvRows = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .inputValidator((d: unknown) => directoryQuerySchema.parse(d ?? {}))
+  .handler(async ({ data, context }) => filterAndSort(await allRows(context.db), data));
+
+/** Cohort analytics needs every row to compute aggregates. */
+export const listPatientsWithAlerts = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => allRows(context.db));
+
+/** Patient + CDSS for this encounter, using the stored AF confirmation (U-01, U-02). */
 export const getPatientWithCdss = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
   .inputValidator((d: { patient_id: string }) => d)
-  .handler(async ({ data }) => {
-    const patient = await loadPatient(data.patient_id);
-    if (!patient) throw new Error("Patient not found");
-    const orders = medOrders[patient.patient_id] ?? {};
-    const notes = consultationNotesByPatient[patient.patient_id];
-    const patched: Patient = {
-      ...patient,
-      medications: patient.medications.map((m) =>
-        orders[m.name] ? { ...m, dose: orders[m.name] } : m,
-      ),
-      clinician_plan: {
-        ...patient.clinician_plan,
-        ...notes,
-      },
-    };
-    const cdss = evaluate(patched, { afConfirmed: true });
-    return { patient: patched, cdss };
+  .handler(async ({ data, context }) => {
+    const patient = await loadPatientState(context.db, data.patient_id);
+    return { patient, cdss: evaluate(patient) };
+  });
+
+const answerSchema = z.discriminatedUnion("question", [
+  z.object({
+    patient_id: z.string().min(1).max(64),
+    question: z.literal("af_confirmed"),
+    answer: z.boolean(),
+  }),
+  z.object({
+    patient_id: z.string().min(1).max(64),
+    question: z.literal("valve_confirmation"),
+    answer: z.enum(["moderate_severe_ms", "mechanical_valve", "not_significant"]),
+  }),
+  z.object({
+    patient_id: z.string().min(1).max(64),
+    question: z.literal("af_symptoms_persistent"),
+    answer: z.boolean(),
+  }),
+]);
+
+/** Stores a clinician answer for this encounter (AF confirmation, valve type, AF symptoms) and re-runs the CDSS. */
+export const saveEncounterAnswer = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((d: unknown) => answerSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { saveAnswer } = await store();
+    const patient = await loadPatientState(context.db, data.patient_id);
+    await saveAnswer(context.db, patient, data.question, data.answer);
+    const updated = await loadPatientState(context.db, data.patient_id);
+    return { patient: updated, cdss: evaluate(updated) };
   });
 
 export const logAction = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
   .inputValidator(
     (d: {
       patient_id: string;
@@ -128,51 +178,23 @@ export const logAction = createServerFn({ method: "POST" })
       snapshot?: AuditEntry["snapshot"];
       request_id?: string;
       visit_id?: string;
-      clinician_id?: string;
     }) => d,
   )
-  .handler(async ({ data }) => {
-    const now = new Date().toISOString();
-    const patient = await loadPatient(data.patient_id);
-    const indexDate = patient?.encounter?.clinic_date ?? "2026-08-26";
-    const researchWindow = classifyDateWindow(now.slice(0, 10), indexDate);
-
-    const entry: AuditEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      patient_id: data.patient_id,
-      mrn: patient?.mrn,
-      alert_id: data.alert_id,
-      alert_title: data.alert_title,
-      action: data.action,
-      override_reason: data.override_reason,
-      override_reason_code: data.override_reason_code,
-      override_notes: data.override_notes,
-      defer_until: data.defer_until,
-      med_change: data.med_change,
-      snapshot: data.snapshot,
+  .handler(async ({ data, context }) => {
+    const { insertAudit } = await store();
+    const patient = await (await emr()).getPatient(data.patient_id);
+    const indexDate = patient?.encounter?.clinic_date ?? new Date().toISOString().slice(0, 10);
+    const entry = await insertAudit(context.db, context.user, patient, {
+      ...data,
       request_id: data.request_id ?? `REQ-${Date.now()}`,
-      engine_version: CDSS_ENGINE_VERSION,
-      rule_version: CDSS_RULE_VERSION,
-      clinician_id: data.clinician_id ?? patient?.encounter?.clinician_id ?? "DR-CAR-01",
-      visit_id: data.visit_id ?? patient?.encounter?.visit_id ?? "VIS-2026-001",
       index_alert_date: indexDate,
-      research_window: researchWindow,
-      timestamp: now,
-    };
-
-    auditLog.unshift(entry);
-    actionsByPatient[data.patient_id] ??= {};
-    actionsByPatient[data.patient_id][data.alert_id] = entry;
-
-    if (data.med_change) {
-      medOrders[data.patient_id] ??= {};
-      medOrders[data.patient_id][data.med_change.name] = data.med_change.new_dose;
-    }
-
+      research_window: classifyDateWindow(new Date().toISOString().slice(0, 10), indexDate),
+    });
     return { ok: true, entry };
   });
 
 export const saveConsultationNotes = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
   .inputValidator(
     (d: {
       patient_id: string;
@@ -182,98 +204,80 @@ export const saveConsultationNotes = createServerFn({ method: "POST" })
       next_appointment_date?: string;
     }) => d,
   )
-  .handler(async ({ data }) => {
-    const patient = await loadPatient(data.patient_id);
-    const now = new Date().toISOString();
-    consultationNotesByPatient[data.patient_id] = {
+  .handler(async ({ data, context }) => {
+    const { insertAudit } = await store();
+    const patient = await (await emr()).getPatient(data.patient_id);
+    const plan = {
       doctor_plan: data.doctor_plan,
       medication_plan: data.medication_plan,
       monitoring_plan: data.monitoring_plan,
       next_appointment_date: data.next_appointment_date,
     };
-
-    const entry: AuditEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      patient_id: data.patient_id,
-      mrn: patient?.mrn,
+    await insertAudit(context.db, context.user, patient, {
       alert_id: "plan:consultation_notes",
       alert_title: "Clinician updated consultation & discharge notes",
       action: "accept",
       override_notes: `Plan: ${data.doctor_plan ?? "—"} | Meds: ${data.medication_plan ?? "—"} | Next Review: ${data.next_appointment_date ?? "—"}`,
-      engine_version: CDSS_ENGINE_VERSION,
-      rule_version: CDSS_RULE_VERSION,
-      clinician_id: patient?.encounter?.clinician_id ?? "DR-CAR-01",
-      visit_id: patient?.encounter?.visit_id ?? "VIS-2026-001",
-      timestamp: now,
-    };
-    auditLog.unshift(entry);
-    return { ok: true, plan: consultationNotesByPatient[data.patient_id] };
+      clinician_plan: plan,
+      snapshot: { values_used: { medication_plan: data.medication_plan ?? "" } },
+    });
+    return { ok: true, plan };
   });
 
-export const getAuditLog = createServerFn({ method: "GET" }).handler(async () =>
-  auditLog.slice(0, 500),
-);
+export const getAuditLog = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => (await store()).listAudit(context.db));
 
 export const logScoreCalculation = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
   .inputValidator(
     (d: {
       patient_id: string;
-      score_name: "CHA2DS2-VA" | "HAS-BLED";
+      score_name: "CHA2DS2-VASc" | "HAS-BLED";
       total: number;
       source: "auto" | "hybrid" | "manual";
       high_risk: boolean;
     }) => d,
   )
-  .handler(async ({ data }) => {
-    const patient = await loadPatient(data.patient_id);
-    const now = new Date().toISOString();
-    const entry: AuditEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      patient_id: data.patient_id,
-      mrn: patient?.mrn,
+  .handler(async ({ data, context }) => {
+    const { insertAudit } = await store();
+    const patient = await (await emr()).getPatient(data.patient_id);
+    const entry = await insertAudit(context.db, context.user, patient, {
       alert_id: `score:${data.score_name}`,
       alert_title: `${data.score_name} score = ${data.total} (${data.source}${data.high_risk ? ", high-risk" : ""})`,
       action: "accept",
       override_notes: `source=${data.source}`,
-      engine_version: CDSS_ENGINE_VERSION,
-      rule_version: CDSS_RULE_VERSION,
-      clinician_id: patient?.encounter?.clinician_id ?? "DR-CAR-01",
-      visit_id: patient?.encounter?.visit_id ?? "VIS-2026-001",
-      timestamp: now,
-    };
-    auditLog.unshift(entry);
+    });
     return { ok: true, entry };
   });
 
 export const logFieldChange = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
   .inputValidator(
     (d: { patient_id: string; field: string; old_value: string; new_value: string }) => d,
   )
-  .handler(async ({ data }) => {
-    const patient = await loadPatient(data.patient_id);
-    const now = new Date().toISOString();
-    const entry: AuditEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      patient_id: data.patient_id,
-      mrn: patient?.mrn,
+  .handler(async ({ data, context }) => {
+    const { insertAudit } = await store();
+    const patient = await (await emr()).getPatient(data.patient_id);
+    const entry = await insertAudit(context.db, context.user, patient, {
       alert_id: `field:${data.field}`,
       alert_title: `Clinician edited ${data.field}: ${data.old_value} → ${data.new_value}`,
       action: "accept",
       override_notes: `field=${data.field}`,
-      engine_version: CDSS_ENGINE_VERSION,
-      rule_version: CDSS_RULE_VERSION,
-      clinician_id: patient?.encounter?.clinician_id ?? "DR-CAR-01",
-      visit_id: patient?.encounter?.visit_id ?? "VIS-2026-001",
-      timestamp: now,
-    };
-    auditLog.unshift(entry);
+    });
     return { ok: true, entry };
   });
 
+/** Latest Accept / Override / Defer per alert for one patient. */
 export const getPatientActions = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
   .inputValidator((d: { patient_id: string }) => d)
-  .handler(async ({ data }) => {
-    const map = actionsByPatient[data.patient_id] ?? {};
-    return Object.values(map).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  .handler(async ({ data, context }) => {
+    const events = await (await store()).listAudit(context.db, data.patient_id);
+    const latest = new Map<string, AuditEntry>();
+    for (const e of events) {
+      if (e.action === "answer" || e.alert_id.includes(":")) continue;
+      if (!latest.has(e.alert_id)) latest.set(e.alert_id, e);
+    }
+    return [...latest.values()];
   });
-
