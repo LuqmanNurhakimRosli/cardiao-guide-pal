@@ -20,8 +20,8 @@ export function AfConfirmationModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
+      <div className="my-auto w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl">
         <div className="mb-3 flex items-center gap-2">
           <AlertTriangle className="size-5 text-[var(--clinical-warn)]" />
           <h2 className="text-base font-bold">AF Evidence Detected</h2>

@@ -126,8 +126,8 @@ export function Cha2ds2VaConfirmationModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-2xl animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center backdrop-blur-xs">
+      <div className="my-auto w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-2xl animate-in fade-in zoom-in-95">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-5 text-[var(--clinical-alert)]" />
@@ -353,8 +353,8 @@ export function HasBledConfirmationModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-2xl animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center backdrop-blur-xs">
+      <div className="my-auto w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-2xl animate-in fade-in zoom-in-95">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Heart className="size-5 text-[var(--clinical-warn)]" />
