@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 export const DIRECTORY_MAX_PAGE_SIZE = 50;
+export const DIRECTORY_DEFAULT_PAGE_SIZE = 10;
 
 export const directoryQuerySchema = z.object({
   q: z.string().max(100).optional().catch(undefined),
@@ -21,6 +22,12 @@ export const directoryQuerySchema = z.object({
     .optional()
     .catch(undefined),
   page: z.coerce.number().int().min(1).optional().catch(undefined),
+  /** Rows per page (10 / 25 / 50; never more than DIRECTORY_MAX_PAGE_SIZE). */
+  size: z.coerce
+    .number()
+    .pipe(z.union([z.literal(10), z.literal(25), z.literal(50)]))
+    .optional()
+    .catch(undefined),
 });
 
 export type DirectoryQuery = z.infer<typeof directoryQuerySchema>;

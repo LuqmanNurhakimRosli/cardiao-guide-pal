@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { PatientSummary, AuditEntry } from "@/shared/cdss/types";
+import { ListPagination, PAGE_SIZES } from "@/shared/components/ListPagination";
 
 interface AuditPageProps {
   patients: PatientSummary[];
@@ -25,6 +26,8 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
   const [patientFilter, setPatientFilter] = useState<string>("all");
   const [actionFilter, setActionFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
 
   const filtered = audit.filter((entry: AuditEntry) => {
     if (patientFilter !== "all" && entry.patient_id !== patientFilter) return false;
@@ -40,6 +43,10 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
     }
     return true;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const paged = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const exportCSV = () => {
     const headers = [
@@ -146,7 +153,10 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
             <span className="text-muted-foreground font-medium">Patient:</span>
             <select
               value={patientFilter}
-              onChange={(e) => setPatientFilter(e.target.value)}
+              onChange={(e) => {
+                setPatientFilter(e.target.value);
+                setPage(1);
+              }}
               className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground outline-none shadow-2xs"
             >
               <option value="all">All Patients ({patients.length})</option>
@@ -162,7 +172,10 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
             <span className="text-muted-foreground font-medium">Action:</span>
             <select
               value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
+              onChange={(e) => {
+                setActionFilter(e.target.value);
+                setPage(1);
+              }}
               className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground outline-none shadow-2xs"
             >
               <option value="all">All Actions</option>
@@ -177,7 +190,10 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
             <Input
               placeholder="Search alert, patient ID, reason…"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
               className="pl-8 h-8 text-xs"
             />
           </div>
@@ -204,7 +220,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
-                  {filtered.map((a: AuditEntry) => (
+                  {paged.map((a: AuditEntry) => (
                     <tr key={a.id} className="align-top hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3 font-mono text-[11px] whitespace-nowrap text-muted-foreground">
                         {new Date(a.timestamp).toLocaleString()}
@@ -278,6 +294,21 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
               </table>
             </div>
           </div>
+        )}
+
+        {filtered.length > 0 && (
+          <ListPagination
+            page={currentPage}
+            totalPages={totalPages}
+            total={filtered.length}
+            pageSize={pageSize}
+            noun="audit records"
+            onPage={setPage}
+            onPageSize={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
         )}
       </div>
     </AppShell>
