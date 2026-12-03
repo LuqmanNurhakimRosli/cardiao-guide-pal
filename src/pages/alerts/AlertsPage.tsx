@@ -153,7 +153,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
               </p>
             </div>
             <div className="text-left sm:text-right rounded-lg bg-muted/40 p-2 sm:p-0 sm:bg-transparent border sm:border-0 border-border">
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
                 Encounter Date:
               </span>
               <p className="text-sm font-bold font-mono text-foreground">
@@ -165,32 +165,32 @@ export function AlertsPage({ current }: AlertsPageProps) {
           {/* Vitals & Clinical Scores Summary Grid */}
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7 text-xs">
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+              <span className="text-muted-foreground text-xs uppercase font-bold">
                 CHA₂DS₂-VASc
               </span>
               <p className="text-base font-bold text-primary font-mono">
                 {chadsScore}{" "}
-                <span className="text-[10px] font-normal text-muted-foreground">
+                <span className="text-xs font-normal text-muted-foreground">
                   ({vascThreshold})
                 </span>
               </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+              <span className="text-muted-foreground text-xs uppercase font-bold">
                 HAS-BLED
               </span>
               <p
                 className={`text-base font-bold font-mono ${Number(hasbledScore) >= 3 ? "text-rose-600" : "text-foreground"}`}
               >
                 {hasbledScore}{" "}
-                <span className="text-[10px] font-normal text-muted-foreground">(≥3 high)</span>
+                <span className="text-xs font-normal text-muted-foreground">(≥3 high)</span>
               </p>
             </div>
             <div
               className="rounded-lg bg-muted/30 p-2.5 border border-border/60"
               title={CRCL_EGFR_TOOLTIP}
             >
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+              <span className="text-muted-foreground text-xs uppercase font-bold">
                 CrCl (Cockcroft-Gault, mL/min) — used for DOAC dosing
               </span>
               <p className="text-base font-bold font-mono text-foreground">{clcrScore}</p>
@@ -199,7 +199,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
               className="rounded-lg bg-muted/30 p-2.5 border border-border/60"
               title={CRCL_EGFR_TOOLTIP}
             >
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+              <span className="text-muted-foreground text-xs uppercase font-bold">
                 eGFR (lab, mL/min/1.73 m²)
               </span>
               <p className="text-base font-bold font-mono text-foreground">
@@ -207,7 +207,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
               </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+              <span className="text-muted-foreground text-xs uppercase font-bold">
                 Blood Pressure
               </span>
               <p className="text-xs font-semibold text-foreground font-mono mt-1">
@@ -218,7 +218,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
               </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">HbA1c</span>
+              <span className="text-muted-foreground text-xs uppercase font-bold">HbA1c</span>
               <p className="text-base font-bold font-mono text-foreground">
                 {(patient.labs.hba1c_record?.value ?? patient.labs.hba1c)
                   ? `${patient.labs.hba1c_record?.value ?? patient.labs.hba1c}%`
@@ -226,7 +226,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
               </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold">
+              <span className="text-muted-foreground text-xs uppercase font-bold">
                 Warfarin TTR
               </span>
               <p
@@ -235,7 +235,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
                 {ttrText}
               </p>
               {ttr && (
-                <p className="text-[9px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Rosendaal, {ttr.count} INR, {ttr.days} days
                 </p>
               )}
@@ -307,14 +307,14 @@ export function AlertsPage({ current }: AlertsPageProps) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`text-[10px] font-bold uppercase tracking-wider ${tone.text}`}
+                          className={`text-xs font-bold uppercase tracking-wider ${tone.text}`}
                         >
                           {tone.label}
                         </p>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="text-sm font-bold text-foreground">{al.title}</h3>
                           {al.group && (
-                            <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                               {al.group}
                             </span>
                           )}
@@ -326,7 +326,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
                         {/* Quick Checklist for Reevaluation Alert */}
                         {isReevaluationAlert && (
                           <div className="mt-3 rounded-lg border border-border/80 bg-muted/30 p-3 text-xs space-y-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
                               Quick Checklist
                             </span>
                             <div className="space-y-1.5 pt-1">
@@ -392,7 +392,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
 
                         {al.rationale.length > 0 && (
                           <Collapsible className="mt-2">
-                            <CollapsibleTrigger className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline">
+                            <CollapsibleTrigger className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                               <ChevronDown className="size-3" /> Clinical Evidence & Rationale (
                               {al.rationale.length})
                             </CollapsibleTrigger>
@@ -403,7 +403,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
                                 ))}
                               </ul>
                               {al.guideline && (
-                                <p className="mt-2 text-[10px] text-muted-foreground font-mono">
+                                <p className="mt-2 text-xs text-muted-foreground font-mono">
                                   Guideline: {al.guideline}
                                 </p>
                               )}
@@ -423,11 +423,11 @@ export function AlertsPage({ current }: AlertsPageProps) {
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
                             {/* No Change Required */}
                             <label
-                              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer border transition ${
+                              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer border-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                                 pick === "accept" &&
                                 (!picksMeta[al.id] || picksMeta[al.id] === "no_change")
                                   ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
-                                  : "border-border bg-background hover:bg-muted text-foreground"
+                                  : "border-foreground/40 bg-background hover:bg-muted text-foreground"
                               }`}
                             >
                               <input
@@ -449,10 +449,10 @@ export function AlertsPage({ current }: AlertsPageProps) {
 
                             {/* Update Management */}
                             <label
-                              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer border transition ${
+                              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer border-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                                 pick === "accept" && picksMeta[al.id] === "update_management"
                                   ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                                  : "border-border bg-background hover:bg-muted text-foreground"
+                                  : "border-foreground/40 bg-background hover:bg-muted text-foreground"
                               }`}
                             >
                               <input
@@ -473,10 +473,10 @@ export function AlertsPage({ current }: AlertsPageProps) {
 
                             {/* Remind at Next Visit */}
                             <label
-                              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer border transition ${
+                              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer border-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                                 pick === "defer"
                                   ? "border-amber-600 bg-amber-600 text-white shadow-xs"
-                                  : "border-border bg-background hover:bg-muted text-foreground"
+                                  : "border-foreground/40 bg-background hover:bg-muted text-foreground"
                               }`}
                             >
                               <input
@@ -502,10 +502,10 @@ export function AlertsPage({ current }: AlertsPageProps) {
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
                             {/* Accept */}
                             <label
-                              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer border transition ${
+                              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer border-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                                 pick === "accept"
                                   ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
-                                  : "border-border bg-background hover:bg-muted text-foreground"
+                                  : "border-foreground/40 bg-background hover:bg-muted text-foreground"
                               }`}
                             >
                               <input
@@ -521,10 +521,10 @@ export function AlertsPage({ current }: AlertsPageProps) {
 
                             {/* Override */}
                             <label
-                              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer border transition ${
+                              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer border-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                                 pick === "override"
                                   ? "border-rose-600 bg-rose-600 text-white shadow-xs"
-                                  : "border-border bg-background hover:bg-muted text-foreground"
+                                  : "border-foreground/40 bg-background hover:bg-muted text-foreground"
                               }`}
                             >
                               <input
@@ -540,10 +540,10 @@ export function AlertsPage({ current }: AlertsPageProps) {
 
                             {/* Defer */}
                             <label
-                              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer border transition ${
+                              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold cursor-pointer border-2 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ${
                                 pick === "defer"
                                   ? "border-amber-600 bg-amber-600 text-white shadow-xs"
-                                  : "border-border bg-background hover:bg-muted text-foreground"
+                                  : "border-foreground/40 bg-background hover:bg-muted text-foreground"
                               }`}
                             >
                               <input
@@ -585,7 +585,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
                   <p className="font-bold text-foreground">{rem.title}</p>
                   <p className="text-muted-foreground">{rem.detail}</p>
                   {rem.action?.prompt_order && (
-                    <div className="rounded-lg bg-sky-500/10 p-2 font-mono text-[11px] font-semibold text-sky-900 dark:text-sky-200 border border-sky-500/20">
+                    <div className="rounded-lg bg-sky-500/10 p-2 font-mono text-xs font-semibold text-sky-900 dark:text-sky-200 border border-sky-500/20">
                       📋 Order Prompt: {rem.action.prompt_order}
                     </div>
                   )}
