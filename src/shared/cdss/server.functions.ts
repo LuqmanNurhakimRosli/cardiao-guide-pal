@@ -11,8 +11,8 @@ import {
   filterAndSort,
   type PatientRow,
 } from "@/shared/cdss/patientDirectory";
-import { requireAuth } from "@/shared/auth/requireAuth";
-import type { Session } from "@/shared/auth/requireAuth.server";
+import { withDb } from "@/shared/db/serverDb";
+import type { Session } from "@/shared/db/serverDb.server";
 import type { Patient, AuditEntry, ClinicianAction } from "@/shared/cdss/types";
 
 async function emr() {
@@ -90,7 +90,7 @@ async function allRows(db: Session["db"]): Promise<PatientRow[]> {
 
 /** Patient picker: one page (≤50) of identification fields only. */
 export const listPatients = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator((d?: { limit?: number }) => d ?? {})
   .handler(async ({ data }) => {
     const limit = Math.min(
@@ -107,7 +107,7 @@ export const listPatients = createServerFn({ method: "GET" })
 
 /** S-02: /patients directory — filtered, sorted and paged on the server (≤50 rows). */
 export const listPatientsPage = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator((d: unknown) => directoryQuerySchema.parse(d ?? {}))
   .handler(async ({ data, context }) =>
     buildDirectoryPage(await allRows(context.db), data, data.size ?? DIRECTORY_DEFAULT_PAGE_SIZE),
@@ -115,18 +115,18 @@ export const listPatientsPage = createServerFn({ method: "GET" })
 
 /** CSV export of the current directory filter (explicit, signed-in action). */
 export const exportPatientsCsvRows = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator((d: unknown) => directoryQuerySchema.parse(d ?? {}))
   .handler(async ({ data, context }) => filterAndSort(await allRows(context.db), data));
 
 /** Cohort analytics needs every row to compute aggregates. */
 export const listPatientsWithAlerts = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .handler(async ({ context }) => allRows(context.db));
 
 /** Patient + CDSS for this encounter, using the stored AF confirmation (U-01, U-02). */
 export const getPatientWithCdss = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator((d: { patient_id: string }) => d)
   .handler(async ({ data, context }) => {
     const patient = await loadPatientState(context.db, data.patient_id);
@@ -153,7 +153,7 @@ const answerSchema = z.discriminatedUnion("question", [
 
 /** Stores a clinician answer for this encounter (AF confirmation, valve type, AF symptoms) and re-runs the CDSS. */
 export const saveEncounterAnswer = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator((d: unknown) => answerSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { saveAnswer } = await store();
@@ -164,7 +164,7 @@ export const saveEncounterAnswer = createServerFn({ method: "POST" })
   });
 
 export const logAction = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator(
     (d: {
       patient_id: string;
@@ -195,7 +195,7 @@ export const logAction = createServerFn({ method: "POST" })
   });
 
 export const saveConsultationNotes = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator(
     (d: {
       patient_id: string;
@@ -226,11 +226,11 @@ export const saveConsultationNotes = createServerFn({ method: "POST" })
   });
 
 export const getAuditLog = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .handler(async ({ context }) => (await store()).listAudit(context.db));
 
 export const logScoreCalculation = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator(
     (d: {
       patient_id: string;
@@ -253,7 +253,7 @@ export const logScoreCalculation = createServerFn({ method: "POST" })
   });
 
 export const logFieldChange = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator(
     (d: { patient_id: string; field: string; old_value: string; new_value: string }) => d,
   )
@@ -271,7 +271,7 @@ export const logFieldChange = createServerFn({ method: "POST" })
 
 /** Latest Accept / Override / Defer per alert for one patient. */
 export const getPatientActions = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
+  .middleware([withDb])
   .inputValidator((d: { patient_id: string }) => d)
   .handler(async ({ data, context }) => {
     const events = await (await store()).listAudit(context.db, data.patient_id);

@@ -1,16 +1,6 @@
-import {
-  Outlet,
-  Link,
-  createRootRoute,
-  HeadContent,
-  Scripts,
-  redirect,
-} from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
+import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
-
-const PUBLIC_PATHS = new Set(["/login"]);
 
 function NotFoundComponent() {
   return (
@@ -35,15 +25,6 @@ function NotFoundComponent() {
 }
 
 export const Route = createRootRoute({
-  // S-01: every page needs a session. Data is also guarded server-side by requireAuth;
-  // this only sends signed-out users to the login page (runs in the browser, defaultSsr: false).
-  beforeLoad: async ({ location }) => {
-    if (typeof window === "undefined" || PUBLIC_PATHS.has(location.pathname)) return;
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) {
-      throw redirect({ to: "/login", search: { redirect: location.href } });
-    }
-  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },

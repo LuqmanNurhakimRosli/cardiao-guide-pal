@@ -27,24 +27,9 @@ export const Route = createFileRoute("/api/cdss/analyze")({
         const startedAt = Date.now();
         const requestId = makeRequestId();
 
-        // Auth (S-01): fail closed. Accept the service token (EMR integration) or a clinician session.
-        const header = request.headers.get("authorization");
-        const requiredToken = process.env.CDSS_API_TOKEN;
-        const serviceOk = !!requiredToken && header?.replace(/^Bearer\s+/i, "") === requiredToken;
-        const { verifyBearer } = await import("@/shared/auth/requireAuth.server");
-        const session = serviceOk ? null : await verifyBearer(header);
-        {
-          if (!serviceOk && !session) {
-            return Response.json(
-              {
-                success: false,
-                error: { code: "UNAUTHORIZED", message: "Invalid or missing bearer token" },
-                meta: { request_id: requestId, engine_version: CDSS_ENGINE_VERSION },
-              },
-              { status: 401 },
-            );
-          }
-        }
+        // No login (researcher decision, 2026-12-03): the API is open like the rest of the app.
+        const { openSession } = await import("@/shared/db/serverDb.server");
+        const session = openSession();
 
         // Body size guard.
         const raw = await request.text();

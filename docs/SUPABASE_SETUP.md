@@ -42,3 +42,13 @@ Audit events cannot be edited or deleted from the app.
 ## 4. Check
 `npm run dev`, open http://localhost:8080 → you are sent to `/login` → sign in → Patients list loads.
 Open P001 → confirm AF → alerts appear; refresh the page → AF stays confirmed (saved in Supabase).
+
+## No login (current mode, researcher decision 2026-12-03)
+The app has no login page; anyone with the link can use it. Its server uses the public key.
+1. SQL Editor → run `supabase/optional/no_login.sql` once (lets the public key read the CDSS data,
+   add audit events and save answers). Without it, pages open but nothing can be saved.
+2. The audit log shows "Open access (no login)" for every action.
+
+Use only with the fictional benchmark cases. To require login again: run
+`supabase/optional/login_required_again.sql` and restore the login code from git history
+(the commit before "feat(auth): remove the login system").

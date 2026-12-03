@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as SummaryRouteImport } from './routes/summary'
 import { Route as PatientsRouteImport } from './routes/patients'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuditRouteImport } from './routes/audit'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as IndexRouteImport } from './routes/index'
@@ -35,11 +34,6 @@ const SummaryRoute = SummaryRouteImport.update({
 const PatientsRoute = PatientsRouteImport.update({
   id: '/patients',
   path: '/patients',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuditRoute = AuditRouteImport.update({
@@ -87,7 +81,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
   '/audit': typeof AuditRoute
-  '/login': typeof LoginRoute
   '/patients': typeof PatientsRoute
   '/summary': typeof SummaryRoute
   '/timeline': typeof TimelineRoute
@@ -101,7 +94,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
   '/audit': typeof AuditRoute
-  '/login': typeof LoginRoute
   '/patients': typeof PatientsRoute
   '/summary': typeof SummaryRoute
   '/timeline': typeof TimelineRoute
@@ -116,7 +108,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/analytics': typeof AnalyticsRoute
   '/audit': typeof AuditRoute
-  '/login': typeof LoginRoute
   '/patients': typeof PatientsRoute
   '/summary': typeof SummaryRoute
   '/timeline': typeof TimelineRoute
@@ -132,7 +123,6 @@ export interface FileRouteTypes {
     | '/'
     | '/analytics'
     | '/audit'
-    | '/login'
     | '/patients'
     | '/summary'
     | '/timeline'
@@ -146,7 +136,6 @@ export interface FileRouteTypes {
     | '/'
     | '/analytics'
     | '/audit'
-    | '/login'
     | '/patients'
     | '/summary'
     | '/timeline'
@@ -160,7 +149,6 @@ export interface FileRouteTypes {
     | '/'
     | '/analytics'
     | '/audit'
-    | '/login'
     | '/patients'
     | '/summary'
     | '/timeline'
@@ -175,7 +163,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyticsRoute: typeof AnalyticsRoute
   AuditRoute: typeof AuditRoute
-  LoginRoute: typeof LoginRoute
   PatientsRoute: typeof PatientsRoute
   SummaryRoute: typeof SummaryRoute
   TimelineRoute: typeof TimelineRoute
@@ -207,13 +194,6 @@ declare module '@tanstack/react-router' {
       path: '/patients'
       fullPath: '/patients'
       preLoaderRoute: typeof PatientsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/audit': {
@@ -279,7 +259,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyticsRoute: AnalyticsRoute,
   AuditRoute: AuditRoute,
-  LoginRoute: LoginRoute,
   PatientsRoute: PatientsRoute,
   SummaryRoute: SummaryRoute,
   TimelineRoute: TimelineRoute,

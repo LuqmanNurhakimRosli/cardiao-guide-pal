@@ -5,7 +5,6 @@
 import type { Patient, CdssAlert } from "@/shared/cdss/types";
 import type { ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
 import { cdssConfig } from "@/shared/cdss/config";
-import { supabase } from "@/integrations/supabase/client";
 
 const BASE_URL = cdssConfig.apiBaseUrl;
 
@@ -61,15 +60,9 @@ export interface AnalyzeResponse {
 }
 
 export async function analyzePatient(body: AnalyzeRequest): Promise<AnalyzeResponse> {
-  // S-01: the API requires the signed-in clinician's session token.
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
   const res = await fetch(`${BASE_URL}/api/cdss/analyze`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
