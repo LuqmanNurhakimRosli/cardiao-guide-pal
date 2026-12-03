@@ -464,7 +464,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                             value={r?.value ?? "—"}
                             unit={r?.value ? "mmHg" : undefined}
                             subLabel={r?.date ? `Measured: ${r.date}` : "No valid reading"}
-                            flag={sys > 140}
+                            abnormal={sys > 140 ? "high" : undefined}
                           />
                         );
                       })}
@@ -473,20 +473,25 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         value={patient.vitals.weight ? `${patient.vitals.weight}` : "—"}
                         unit={patient.vitals.weight ? "kg" : undefined}
                         subLabel="Actual weight · used for CrCl"
-                        flag={patient.vitals.weight ? patient.vitals.weight <= 60 : false}
+                        abnormal={
+                          patient.vitals.weight && patient.vitals.weight <= 60 ? "low" : undefined
+                        }
                       />
                       <Stat
                         label="Resting HR"
                         value={
-                          patient.vitals.heart_rate != null
-                            ? `${patient.vitals.heart_rate}`
-                            : "—"
+                          patient.vitals.heart_rate != null ? `${patient.vitals.heart_rate}` : "—"
                         }
                         unit={patient.vitals.heart_rate != null ? "bpm" : undefined}
                         subLabel={patient.vitals.heart_rate_date ?? "Not recorded"}
-                        flag={
-                          patient.vitals.heart_rate != null &&
-                          (patient.vitals.heart_rate >= 110 || patient.vitals.heart_rate < 60)
+                        abnormal={
+                          patient.vitals.heart_rate == null
+                            ? undefined
+                            : patient.vitals.heart_rate >= 110
+                              ? "high"
+                              : patient.vitals.heart_rate < 60
+                                ? "low"
+                                : undefined
                         }
                       />
                     </div>
@@ -500,33 +505,31 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
                       <Stat
                         label="Creatinine"
-                        value={
+                        value={patient.labs.creatinine ? `${patient.labs.creatinine}` : "—"}
+                        unit={
                           patient.labs.creatinine
-                            ? `${patient.labs.creatinine}`
-                            : "—"
+                            ? (patient.labs.creatinine_unit ?? "µmol/L")
+                            : undefined
                         }
-                        unit={patient.labs.creatinine ? (patient.labs.creatinine_unit ?? "µmol/L") : undefined}
                         subLabel={
                           patient.labs.creatinine_record?.date
                             ? `Sample: ${patient.labs.creatinine_record.date}`
                             : "Biochemistry"
                         }
                         badge="Renal"
-                        flag={(patient.labs.creatinine ?? 0) >= 133}
+                        abnormal={(patient.labs.creatinine ?? 0) >= 133 ? "high" : undefined}
                       />
                       <Stat
                         label="CrCl"
-                        value={
-                          livecdss.scores.clcr != null ? `${livecdss.scores.clcr}` : "—"
-                        }
+                        value={livecdss.scores.clcr != null ? `${livecdss.scores.clcr}` : "—"}
                         unit={livecdss.scores.clcr != null ? "mL/min" : undefined}
                         subLabel={
                           livecdss.scores.clcr != null
-                            ? "Cockcroft-Gault · used for DOAC dosing"
+                            ? "Cockcroft-Gault, actual body weight · DOAC dosing"
                             : "Needs weight and creatinine"
                         }
                         badge="DOAC"
-                        flag={(livecdss.scores.clcr ?? 100) < 50}
+                        abnormal={(livecdss.scores.clcr ?? 100) < 50 ? "low" : undefined}
                         title={`CrCl (Cockcroft-Gault, mL/min) — used for DOAC dosing. ${CRCL_EGFR_TOOLTIP}`}
                       />
                       <Stat
@@ -536,14 +539,16 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                             ? `${patient.labs.egfr_record.value}`
                             : "—"
                         }
-                        unit={patient.labs.egfr_record?.value != null ? "mL/min/1.73 m²" : undefined}
+                        unit={
+                          patient.labs.egfr_record?.value != null ? "mL/min/1.73 m²" : undefined
+                        }
                         subLabel={
                           patient.labs.egfr_record?.date
                             ? `Reported: ${patient.labs.egfr_record.date}`
                             : "Not reported by lab"
                         }
                         badge="Lab"
-                        flag={(patient.labs.egfr_record?.value ?? 100) < 60}
+                        abnormal={(patient.labs.egfr_record?.value ?? 100) < 60 ? "low" : undefined}
                         title={`eGFR (lab, mL/min/1.73 m²). ${CRCL_EGFR_TOOLTIP}`}
                       />
                       <Stat
@@ -558,7 +563,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                               : "Non-diabetic"
                         }
                         badge="Glycaemic"
-                        flag={(patient.labs.hba1c ?? 0) > 7.0}
+                        abnormal={(patient.labs.hba1c ?? 0) > 7.0 ? "high" : undefined}
                       />
                       <Stat
                         label="Warfarin INR / TTR"
@@ -581,7 +586,11 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                                 : "Not on warfarin"
                         }
                         badge="Warfarin"
-                        flag={ttr != null && ttr.percent < CLINICAL_RULES.ttr.alertBelowPercent}
+                        abnormal={
+                          ttr != null && ttr.percent < CLINICAL_RULES.ttr.alertBelowPercent
+                            ? "check"
+                            : undefined
+                        }
                         title="TTR by Rosendaal linear interpolation over the last 12 months (INR 2.0–3.0). Target ≥60% (MOH AC-MTAC)."
                       />
                     </div>
@@ -762,11 +771,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                                   key={al.id}
                                   className={`rounded-lg border border-l-4 p-2.5 text-xs ${tone.card}`}
                                 >
-                                  <p
-                                    className={`text-xs font-bold ${tone.text}`}
-                                  >
-                                    {tone.label}
-                                  </p>
+                                  <p className={`text-xs font-bold ${tone.text}`}>{tone.label}</p>
                                   <p className="font-bold text-foreground leading-snug">
                                     {al.title}
                                   </p>
@@ -893,13 +898,13 @@ function Stat({
   label: string;
   value: React.ReactNode;
   unit?: string;
-  abnormal?: "high" | "low";
+  abnormal?: "high" | "low" | "check";
   flag?: boolean;
   subLabel?: string;
   badge?: string;
   title?: string;
 }) {
-  const state = abnormal ?? (flag ? "high" : undefined);
+  const state = abnormal ?? (flag ? "check" : undefined);
   return (
     <div
       title={title}
@@ -910,7 +915,7 @@ function Stat({
       <div className="flex items-start justify-between gap-2">
         <span className="label-meta">{label}</span>
         {badge && (
-          <span className="rounded border border-primary/30 bg-primary/10 px-1.5 text-xs font-semibold text-primary">
+          <span className="shrink-0 rounded border border-primary/30 bg-primary/10 px-1.5 text-xs font-semibold text-primary">
             {badge}
           </span>
         )}
@@ -924,7 +929,7 @@ function Stat({
         {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
         {state && (
           <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-            {state === "high" ? "▲ High" : "▼ Low"}
+            {state === "high" ? "▲ High" : state === "low" ? "▼ Low" : "⚠ Check"}
           </span>
         )}
       </div>
