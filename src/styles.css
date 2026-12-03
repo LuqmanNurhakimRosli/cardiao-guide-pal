@@ -214,3 +214,19 @@
 ::-webkit-scrollbar-thumb:hover {
   background: oklch(0.7 0.04 250);
 }
+
+/* Doctor-readable type scale (min 12px). Use instead of text-[9–11px]. */
+@layer components {
+  .label-meta {
+    font-size: 0.75rem; /* 12px */
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+  }
+  .value-lg {
+    font-size: 1.25rem; /* 20px */
+    line-height: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
