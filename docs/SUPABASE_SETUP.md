@@ -42,3 +42,13 @@ Audit events cannot be edited or deleted from the app.
 ## 4. Check
 `npm run dev`, open http://localhost:8080 → you are sent to `/login` → sign in → Patients list loads.
 Open P001 → confirm AF → alerts appear; refresh the page → AF stays confirmed (saved in Supabase).
+
+## Optional: open access without a login page
+For a demo site holding only the fictional benchmark cases (never real patient data):
+1. Supabase → Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**.
+2. SQL Editor → run `supabase/optional/open_access_on.sql`.
+3. Keep `VITE_OPEN_ACCESS="true"` (.env.production) and `OPEN_ACCESS: "true"` (wrangler.jsonc).
+
+Visitors are signed in automatically as guests; the audit log shows "Guest".
+To require login again: run `supabase/optional/open_access_off.sql` (takes effect at once and deletes
+guest accounts), turn the Supabase setting off, and remove the two flags before the next deploy.
