@@ -139,7 +139,7 @@ export function SummaryPage({ current, actions }: SummaryPageProps) {
                         <td className="px-4 py-3 font-bold text-foreground">{a.alert_title}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider border ${
                               a.action === "accept"
                                 ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
                                 : a.action === "override"
@@ -171,7 +171,7 @@ export function SummaryPage({ current, actions }: SummaryPageProps) {
                             </div>
                           )}
                           {a.override_notes ? (
-                            <div className="text-[11px] text-foreground/90 leading-relaxed font-medium">
+                            <div className="text-xs text-foreground/90 leading-relaxed font-medium">
                               {a.action === "accept" && !a.override_notes.startsWith("Notes:") ? (
                                 <span>{a.override_notes}</span>
                               ) : (
@@ -179,27 +179,27 @@ export function SummaryPage({ current, actions }: SummaryPageProps) {
                               )}
                             </div>
                           ) : a.snapshot?.recommendation ? (
-                            <div className="text-[11px] text-foreground/90 leading-relaxed">
+                            <div className="text-xs text-foreground/90 leading-relaxed">
                               <span className="font-semibold text-foreground">Recommendation:</span>{" "}
                               {a.snapshot.recommendation}
                             </div>
                           ) : a.alert_id === "af-reevaluation-reassessment" ? (
-                            <div className="text-[11px] text-foreground/90 leading-relaxed">
+                            <div className="text-xs text-foreground/90 leading-relaxed">
                               AF clinical reevaluation completed: risk factors, stroke/bleeding
                               risks, and management plan reviewed.
                             </div>
                           ) : a.alert_id === "stroke-prevention" ? (
-                            <div className="text-[11px] text-foreground/90 leading-relaxed">
+                            <div className="text-xs text-foreground/90 leading-relaxed">
                               Anticoagulation indicated for stroke prevention. Guideline therapy
                               confirmed.
                             </div>
                           ) : (
-                            <div className="text-[11px] text-foreground/80 leading-relaxed">
+                            <div className="text-xs text-foreground/80 leading-relaxed">
                               Clinician action documented during consultation.
                             </div>
                           )}
                           {a.snapshot?.alert_evidence && a.snapshot.alert_evidence.length > 0 && (
-                            <div className="text-[10.5px] text-muted-foreground font-mono">
+                            <div className="text-xs text-muted-foreground font-mono">
                               Evidence: {a.snapshot.alert_evidence.slice(0, 2).join("; ")}
                             </div>
                           )}
@@ -316,7 +316,7 @@ export function SummaryPage({ current, actions }: SummaryPageProps) {
         <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-foreground">Continuous Monitoring Loop Status</h2>
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 border border-emerald-500/20">
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-600 border border-emerald-500/20">
               Active Monitoring
             </span>
           </div>
@@ -326,7 +326,7 @@ export function SummaryPage({ current, actions }: SummaryPageProps) {
           </p>
 
           <div className="rounded-xl border border-border bg-background p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <span>Outstanding Alerts Status</span>
               <span>
                 {remainingAlerts.length} alert(s) remaining · {remainingReminders.length}{" "}
