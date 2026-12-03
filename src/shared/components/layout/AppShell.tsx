@@ -206,13 +206,13 @@ export function AppShell({
       {/* Main Workspace Layout */}
       <div className="flex flex-1 md:min-h-0">
         {/* Desktop / Tablet Sidebar */}
-        <aside className="hidden md:flex w-60 lg:w-64 shrink-0 flex-col border-r border-border bg-card/90 backdrop-blur-md">
+        <aside className="hidden md:flex w-14 xl:w-64 shrink-0 flex-col border-r border-border bg-card/90 backdrop-blur-md">
           {/* Brand Header */}
-          <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5">
+          <div className="flex items-center justify-center gap-2.5 border-b border-border px-2 py-3.5 xl:justify-start xl:px-4">
             <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/20 to-red-500/10 text-rose-600 border border-rose-500/20 shadow-xs">
               <Heart className="size-5 fill-rose-500/20" />
             </div>
-            <div>
+            <div className="hidden xl:block">
               <p className="text-sm font-bold leading-tight tracking-tight">My HEART:AFCArE</p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="inline-block size-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
@@ -225,33 +225,53 @@ export function AppShell({
 
           {/* Active Patient Card in Sidebar */}
           {selectedId ? (
-            <div className="m-2.5 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-primary/[0.02] p-3 shadow-xs">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-primary">
-                <span className="flex items-center gap-1">
-                  <User className="size-3" /> Active Case
-                </span>
-                <span className="font-mono">{selectedId}</span>
+            <>
+              <div className="m-2.5 hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-primary/[0.02] p-3 shadow-xs xl:block">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-primary">
+                  <span className="flex items-center gap-1">
+                    <User className="size-3" /> Active Case
+                  </span>
+                  <span className="font-mono">{selectedId}</span>
+                </div>
+                <p className="mt-1 text-xs font-bold text-foreground truncate" title={selectedName}>
+                  {selectedName}
+                </p>
+                <Link
+                  to="/patients"
+                  className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1 text-[11px] font-medium text-muted-foreground shadow-2xs hover:bg-muted hover:text-foreground transition"
+                >
+                  <ArrowRightLeft className="size-3" /> Switch Patient
+                </Link>
               </div>
-              <p className="mt-1 text-xs font-bold text-foreground truncate" title={selectedName}>
-                {selectedName}
-              </p>
               <Link
                 to="/patients"
-                className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1 text-[11px] font-medium text-muted-foreground shadow-2xs hover:bg-muted hover:text-foreground transition"
+                title={`Switch patient (${selectedName})`}
+                aria-label="Switch patient"
+                className="mx-auto mt-2.5 flex size-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/5 text-primary transition hover:bg-muted xl:hidden"
               >
-                <ArrowRightLeft className="size-3" /> Switch Patient
+                <ArrowRightLeft className="size-4" />
               </Link>
-            </div>
+            </>
           ) : (
-            <div className="m-2.5 rounded-xl border border-dashed border-border bg-muted/30 p-3 text-center">
-              <p className="text-xs font-medium text-muted-foreground">No patient selected</p>
+            <>
+              <div className="m-2.5 hidden rounded-xl border border-dashed border-border bg-muted/30 p-3 text-center xl:block">
+                <p className="text-xs font-medium text-muted-foreground">No patient selected</p>
+                <Link
+                  to="/patients"
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                >
+                  Open Patient Directory →
+                </Link>
+              </div>
               <Link
                 to="/patients"
-                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                title="Open Patient Directory"
+                aria-label="Open Patient Directory"
+                className="mx-auto mt-2.5 flex size-11 items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground transition hover:bg-muted xl:hidden"
               >
-                Open Patient Directory →
+                <User className="size-4" />
               </Link>
-            </div>
+            </>
           )}
 
           {/* Navigation Links */}
@@ -268,10 +288,11 @@ export function AppShell({
                   <span
                     key={item.to}
                     title="Select a patient first"
-                    className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground/35"
+                    aria-label={`${item.label} (select a patient first)`}
+                    className="flex min-h-11 cursor-not-allowed items-center justify-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground/35 xl:justify-start"
                   >
                     <Icon className="size-4 opacity-40" />
-                    {item.label}
+                    <span className="hidden xl:inline">{item.label}</span>
                   </span>
                 );
               }
@@ -281,7 +302,9 @@ export function AppShell({
                   key={item.to}
                   to={item.to}
                   search={search}
-                  className={`group flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-all ${
+                  title={item.label}
+                  aria-label={item.label}
+                  className={`group flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-xs xl:justify-between font-medium transition-all ${
                     active
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                       : "text-foreground/75 hover:bg-muted hover:text-foreground"
@@ -291,9 +314,11 @@ export function AppShell({
                     <Icon
                       className={`size-4 transition-transform ${active ? "scale-110" : "group-hover:scale-105"}`}
                     />
-                    {item.label}
+                    <span className="hidden xl:inline">{item.label}</span>
                   </div>
-                  {active && <span className="size-1.5 rounded-full bg-primary-foreground" />}
+                  {active && (
+                    <span className="hidden size-1.5 rounded-full bg-primary-foreground xl:block" />
+                  )}
                 </Link>
               );
             })}
@@ -301,9 +326,12 @@ export function AppShell({
 
           {/* Desktop Sidebar Footer */}
           <div className="border-t border-border p-3 space-y-3">
-            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+            <div
+              className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground xl:justify-start"
+              title="Clinical decision support assists workflow and does not replace medical judgement."
+            >
               <ShieldCheck className="size-3.5 text-primary shrink-0" />
-              <p className="leading-snug">
+              <p className="hidden leading-snug xl:block">
                 Clinical decision support assists workflow and does not replace medical judgement.
               </p>
             </div>
