@@ -246,7 +246,7 @@ export function AppShell({
               <Link
                 to="/patients"
                 title={`Switch patient (${selectedName})`}
-                aria-label="Switch patient"
+                aria-label={selectedName ? `Switch patient, current: ${selectedName}` : "Switch patient"}
                 className="mx-auto mt-2.5 flex size-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/5 text-primary transition hover:bg-muted xl:hidden"
               >
                 <ArrowRightLeft className="size-4" />
@@ -288,11 +288,12 @@ export function AppShell({
                   <span
                     key={item.to}
                     title="Select a patient first"
-                    aria-label={`${item.label} (select a patient first)`}
+                    aria-disabled="true"
                     className="flex min-h-11 cursor-not-allowed items-center justify-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground/35 xl:justify-start"
                   >
                     <Icon className="size-4 opacity-40" />
-                    <span className="hidden xl:inline">{item.label}</span>
+                    <span className="sr-only xl:not-sr-only">{item.label}</span>
+                    <span className="sr-only"> (select a patient first)</span>
                   </span>
                 );
               }
@@ -303,8 +304,12 @@ export function AppShell({
                   to={item.to}
                   search={search}
                   title={item.label}
-                  aria-label={item.label}
-                  className={`group flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-xs xl:justify-between font-medium transition-all ${
+                  aria-current={active ? "page" : undefined}
+                  className={`group relative flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-xs xl:justify-between ${
+                    active
+                      ? "before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary-foreground xl:before:hidden"
+                      : ""
+                  } font-medium transition-all ${
                     active
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                       : "text-foreground/75 hover:bg-muted hover:text-foreground"
@@ -314,7 +319,7 @@ export function AppShell({
                     <Icon
                       className={`size-4 transition-transform ${active ? "scale-110" : "group-hover:scale-105"}`}
                     />
-                    <span className="hidden xl:inline">{item.label}</span>
+                    <span className="sr-only xl:not-sr-only">{item.label}</span>
                   </div>
                   {active && (
                     <span className="hidden size-1.5 rounded-full bg-primary-foreground xl:block" />
