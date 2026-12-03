@@ -248,7 +248,7 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
                     Cancel
                   </Button>
                 </Link>
-                <Button onClick={save} disabled={saving} size="sm" className="min-h-11 px-4 min-h-11 px-4 gap-1.5 shadow-sm">
+                <Button onClick={save} disabled={saving} size="sm" className="min-h-11 px-4 gap-1.5 shadow-sm">
                   {saving ? "Saving…" : "Save & Proceed"}
                   <ArrowRight className="size-3.5" />
                 </Button>
