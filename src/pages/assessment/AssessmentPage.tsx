@@ -22,6 +22,7 @@ import {
   ValveConfirmationCard,
 } from "@/pages/assessment/components/EncounterQuestions";
 import { useEncounterAnswer } from "@/pages/assessment/hooks/useEncounterAnswer";
+import { nextRequiredStep, SCORE_FIRST_LABEL } from "@/pages/alerts/reviewGate";
 import { AWAITING_CONFIRMATION_REASON, NOT_RUN_CLINIC_REASON } from "@/shared/cdss/engine";
 import { DRUGS, valveFlags } from "@/shared/cdss/afcare-rules";
 import { parseBP } from "@/shared/cdss/rules/bloodPressure";
@@ -192,6 +193,18 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
     setPanelDismissed(false);
     setManualScoreModal(which);
   };
+  // F5: CHA₂DS₂-VASc, then HAS-BLED, must be confirmed before the action review.
+  const reviewStep = nextRequiredStep({
+    status: livecdss.status,
+    chaConfirmed: draft.chaConfirmed,
+    hasBledConfirmed: draft.hasBledConfirmed,
+  });
+  const scoreFirst = reviewStep === "cha" || reviewStep === "hasbled" ? reviewStep : null;
+  const reviewDisabled = dirty || (!scoreFirst && incompleteCha);
+  const openActionReview = () => {
+    if (scoreFirst) openScorePanel(scoreFirst);
+    else navigate({ to: "/alerts", search: { p: patient.patient_id } });
+  };
   const panelLabel = countLabel(livecdss.alerts.length, livecdss.reminders.length);
 
   const scorePanel = (
@@ -344,10 +357,9 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
               <DecisionStrip
                 cdss={livecdss}
                 onOpenScore={openScorePanel}
-                onReviewAlerts={() =>
-                  navigate({ to: "/alerts", search: { p: patient.patient_id } })
-                }
-                reviewDisabled={dirty || incompleteCha}
+                onReviewAlerts={openActionReview}
+                reviewDisabled={reviewDisabled}
+                scoreFirst={scoreFirst}
               />
 
               {patient.data_notes && patient.data_notes.length > 0 && (
@@ -832,19 +844,17 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                       )}
 
                       {ran && (livecdss.alerts.length > 0 || livecdss.reminders.length > 0) && (
-                        <Link
-                          to="/alerts"
-                          search={{ p: patient.patient_id }}
-                          className="block pt-1"
-                        >
+                        <div className="pt-1">
                           <Button
-                            className="w-full text-xs font-semibold shadow-xs"
+                            className="min-h-11 w-full text-xs font-semibold shadow-xs"
                             size="sm"
-                            disabled={dirty || incompleteCha}
+                            disabled={reviewDisabled}
+                            onClick={openActionReview}
                           >
-                            Open Action Review <ArrowRight className="ml-1.5 size-3.5" />
+                            {scoreFirst ? SCORE_FIRST_LABEL[scoreFirst] : "Open Action Review"}
+                            <ArrowRight className="ml-1.5 size-3.5" />
                           </Button>
-                        </Link>
+                        </div>
                       )}
                     </div>
                   </div>

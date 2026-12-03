@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { countLabel } from "@/shared/cdss/alertTone";
+import { SCORE_FIRST_LABEL } from "@/pages/alerts/reviewGate";
 import type { CdssResult } from "@/shared/cdss/types";
 import { summarizeDecision, type StripState, type StripTone } from "./decisionSummary";
 
@@ -57,6 +58,8 @@ interface DecisionStripProps {
   onReviewAlerts: () => void;
   /** Mirrors the alert panel's "Open Action Review" gate (unsaved or incomplete inputs). */
   reviewDisabled: boolean;
+  /** Score still to confirm before the action review (F5); the button then opens it. */
+  scoreFirst: "cha" | "hasbled" | null;
 }
 
 /** Sticky one-glance summary of the encounter's CDSS decision, under the patient banner. */
@@ -65,6 +68,7 @@ export function DecisionStrip({
   onOpenScore,
   onReviewAlerts,
   reviewDisabled,
+  scoreFirst,
 }: DecisionStripProps) {
   const s = summarizeDecision(cdss);
   const hasFindings = s.alerts + s.reminders > 0;
@@ -93,10 +97,14 @@ export function DecisionStrip({
             type="button"
             onClick={onReviewAlerts}
             disabled={reviewDisabled}
-            aria-label={`Review alerts (${s.alerts}): ${countLabel(s.alerts, s.reminders)}`}
+            aria-label={
+              scoreFirst
+                ? `${SCORE_FIRST_LABEL[scoreFirst]}, then review alerts: ${countLabel(s.alerts, s.reminders)}`
+                : `Review alerts (${s.alerts}): ${countLabel(s.alerts, s.reminders)}`
+            }
             className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 @2xl:ml-auto"
           >
-            Review alerts ({s.alerts})
+            {scoreFirst ? SCORE_FIRST_LABEL[scoreFirst] : `Review alerts (${s.alerts})`}
             <ArrowRight className="size-4" aria-hidden />
           </button>
         )}
