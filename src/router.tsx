@@ -1,4 +1,6 @@
-import { createRouter, useRouter } from "@tanstack/react-router";
+import { createRouter, useLocation, useRouter } from "@tanstack/react-router";
+import { AppShell } from "@/shared/components/layout/AppShell";
+import { PageSkeleton } from "@/shared/components/PageSkeleton";
 import { routeTree } from "./routeTree.gen";
 
 function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
@@ -55,17 +57,13 @@ function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => vo
 }
 
 function DefaultPendingComponent() {
+  // Keep the sidebar/shell on screen; only the content area becomes a skeleton.
+  const { search } = useLocation();
+  const p = (search as { p?: unknown } | undefined)?.p;
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex min-h-dvh items-center justify-center bg-background px-4"
-    >
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="size-5 animate-spin rounded-full border-2 border-primary/30 border-t-primary motion-reduce:animate-none" />
-        Loading patient data…
-      </div>
-    </div>
+    <AppShell selectedId={typeof p === "string" ? p : undefined}>
+      <PageSkeleton />
+    </AppShell>
   );
 }
 
@@ -78,8 +76,9 @@ export const getRouter = () => {
     defaultErrorComponent: DefaultErrorComponent,
     // Loaders run in the browser (session token) and call the server: show progress, not a blank page.
     defaultPendingComponent: DefaultPendingComponent,
-    defaultPendingMs: 150,
-    defaultPendingMinMs: 300,
+    defaultPendingMs: 250,
+    defaultPendingMinMs: 0,
+    defaultPreload: "intent",
   });
 
   return router;
