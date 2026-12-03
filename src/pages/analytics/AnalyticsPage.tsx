@@ -244,7 +244,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">
+              <span className="text-xs font-semibold uppercase tracking-wider">
                 Total Patients Analyzed
               </span>
               <div className="flex size-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
@@ -257,7 +257,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               </span>
               <span className="text-xs font-medium text-muted-foreground">Active Cohort</span>
             </div>
-            <div className="mt-2 text-[11px] text-muted-foreground font-mono">
+            <div className="mt-2 text-xs text-muted-foreground font-mono">
               Mean Age:{" "}
               {(filteredPatients.reduce((s: number, p: PatientRow) => s + p.age, 0) / n).toFixed(1)}{" "}
               yrs
@@ -266,7 +266,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
 
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 shadow-2xs">
             <div className="flex items-center justify-between text-amber-700 dark:text-amber-300">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">
+              <span className="text-xs font-semibold uppercase tracking-wider">
                 Stroke Prevention Indicated
               </span>
               <div className="flex size-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
@@ -281,14 +281,14 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                 ({((highStrokeRisk / n) * 100).toFixed(1)}%)
               </span>
             </div>
-            <div className="mt-2 text-[11px] text-amber-800 dark:text-amber-200">
+            <div className="mt-2 text-xs text-amber-800 dark:text-amber-200">
               CHA₂DS₂-VASc ≥2 men / ≥3 women (OAC recommended)
             </div>
           </div>
 
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 shadow-2xs">
             <div className="flex items-center justify-between text-rose-700 dark:text-rose-300">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">
+              <span className="text-xs font-semibold uppercase tracking-wider">
                 High Bleeding Risk
               </span>
               <div className="flex size-7 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600">
@@ -303,14 +303,14 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                 ({((highBleedRisk / n) * 100).toFixed(1)}%)
               </span>
             </div>
-            <div className="mt-2 text-[11px] text-rose-800 dark:text-rose-200">
+            <div className="mt-2 text-xs text-rose-800 dark:text-rose-200">
               HAS-BLED Score ≥ 3 (Review Modifiable Factors)
             </div>
           </div>
 
           <div className="rounded-xl border border-purple-500/30 bg-purple-500/5 p-4 shadow-2xs">
             <div className="flex items-center justify-between text-purple-700 dark:text-purple-300">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">
+              <span className="text-xs font-semibold uppercase tracking-wider">
                 Drug Safety Alerts
               </span>
               <div className="flex size-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
@@ -325,7 +325,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                 ({((doseAlertCount / n) * 100).toFixed(1)}%)
               </span>
             </div>
-            <div className="mt-2 text-[11px] text-purple-800 dark:text-purple-200">
+            <div className="mt-2 text-xs text-purple-800 dark:text-purple-200">
               Total Triggered Alerts: <span className="font-bold font-mono">{totalAlerts}</span>
             </div>
           </div>
@@ -341,11 +341,11 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                   <TrendingUp className="size-4 text-primary" />
                   CHA₂DS₂-VASc Stroke Risk Stratification
                 </h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   OAC recommended at ≥2 (men) or ≥3 (women): ESC 2020 / ACC-AHA 2023 thresholds.
                 </p>
               </div>
-              <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 border border-amber-500/20 font-mono">
+              <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300 border border-amber-500/20 font-mono">
                 {((highStrokeRisk / n) * 100).toFixed(1)}% High Risk
               </span>
             </div>
@@ -369,7 +369,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                         style={{ width: `${Math.max(count > 0 ? (count / n) * 100 : 0, 1)}%` }}
                       />
                     </div>
-                    <span className="w-20 text-right font-mono text-[11px] font-bold text-foreground">
+                    <span className="w-20 text-right font-mono text-xs font-bold text-foreground">
                       {count} ({pct}%)
                     </span>
                   </div>
@@ -386,11 +386,11 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                   <HeartPulse className="size-4 text-rose-500" />
                   HAS-BLED Bleeding Risk Stratification
                 </h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Score ≥3 triggers advisory alert ("Not contraindicated solely by score").
                 </p>
               </div>
-              <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300 border border-rose-500/20 font-mono">
+              <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300 border border-rose-500/20 font-mono">
                 {((highBleedRisk / n) * 100).toFixed(1)}% High Bleed Risk
               </span>
             </div>
@@ -414,7 +414,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
                         style={{ width: `${Math.max(count > 0 ? (count / n) * 100 : 0, 1)}%` }}
                       />
                     </div>
-                    <span className="w-20 text-right font-mono text-[11px] font-bold text-foreground">
+                    <span className="w-20 text-right font-mono text-xs font-bold text-foreground">
                       {count} ({pct}%)
                     </span>
                   </div>
@@ -453,7 +453,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               <Activity className="size-4 text-blue-500" />
               Possible Valvular AF (code; needs confirmation)
             </h3>
-            <p className="text-[11px] text-muted-foreground mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               Per AHA/ESC guidelines, DOACs are contraindicated in moderate-severe MS / Mechanical
               Valves.
             </p>
@@ -472,7 +472,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               </div>
               <div className="flex justify-between py-1.5">
                 <span className="font-medium text-muted-foreground">DOAC Guard Status:</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
                   <CheckCircle2 className="size-3.5" /> Enforced
                 </span>
               </div>
@@ -485,23 +485,23 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               <ShieldAlert className="size-4 text-amber-500" />
               Clinical Phrasing & Adherence
             </h3>
-            <p className="text-[11px] text-muted-foreground mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               Compliant with advisory language recommendations (GDMT 2026.08.26).
             </p>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between border-b border-border/50 py-1.5">
                 <span className="font-medium text-muted-foreground">Apixaban Dose Reduction:</span>
-                <span className="text-[11px] font-semibold text-emerald-600">
+                <span className="text-xs font-semibold text-emerald-600">
                   "Consider..." Advisory
                 </span>
               </div>
               <div className="flex justify-between border-b border-border/50 py-1.5">
                 <span className="font-medium text-muted-foreground">Clinical Review Clause:</span>
-                <span className="text-[11px] font-semibold text-emerald-600">Included (100%)</span>
+                <span className="text-xs font-semibold text-emerald-600">Included (100%)</span>
               </div>
               <div className="flex justify-between py-1.5">
                 <span className="font-medium text-muted-foreground">Dose Guard Protection:</span>
-                <span className="text-[11px] font-semibold text-emerald-600">Active</span>
+                <span className="text-xs font-semibold text-emerald-600">Active</span>
               </div>
             </div>
           </div>
@@ -513,7 +513,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
             <h3 className="text-sm font-bold text-foreground">
               CDSS Clinical Rules Execution Matrix
             </h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Automated audit summary across all active clinical rule modules in the CDSS engine.
             </p>
           </div>
