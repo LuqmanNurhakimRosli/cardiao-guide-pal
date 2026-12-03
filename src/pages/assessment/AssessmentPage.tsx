@@ -175,11 +175,21 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
     .filter((r) => parseBP(r.value))
     .sort((a, b) => b.date.localeCompare(a.date));
   const { submit: submitAnswer, saving: savingAnswer } = useEncounterAnswer(patient.patient_id);
+  // Score checks open in a side panel; the dashboard shifts left to stay visible beside it.
+  const chaPanelOpen = manualScoreModal === "cha" || (ran && (draft.chaConfirmed ?? null) === null);
+  const hasBledPanelOpen =
+    manualScoreModal === "hasbled" ||
+    (ran && (draft.chaConfirmed ?? null) === true && (draft.hasBledConfirmed ?? null) === null);
+  const scorePanelOpen = chaPanelOpen || hasBledPanelOpen;
   const panelLabel = countLabel(livecdss.alerts.length, livecdss.reminders.length);
 
   return (
     <AppShell selectedId={patient.patient_id} selectedName={patient.name}>
-      <div className="mx-auto max-w-7xl px-3 sm:px-5 py-4 space-y-4">
+      <div
+        className={`mx-auto max-w-7xl px-3 sm:px-5 py-4 space-y-4 transition-[padding] motion-reduce:transition-none ${
+          scorePanelOpen ? "sm:pr-[456px]" : ""
+        }`}
+      >
         {/* Top Hero Patient Demographics Banner */}
         <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -280,7 +290,11 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
         )}
 
         {/* Clinical Grid Layout (Responsive 3-Column on Desktop, Stacked on Mobile/Tablet) */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr_340px]">
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            scorePanelOpen ? "lg:grid-cols-[240px_1fr]" : "lg:grid-cols-[280px_1fr_340px]"
+          }`}
+        >
           {/* LEFT: Clinical Background & Diagnoses */}
           <aside className="space-y-3">
             <Section
@@ -378,7 +392,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
             {ran && <ValveConfirmationCard patient={patient} cdss={livecdss} />}
 
             <Cha2ds2VaConfirmationModal
-              open={manualScoreModal === "cha" || (ran && (draft.chaConfirmed ?? null) === null)}
+              open={chaPanelOpen}
               patient={patient}
               draft={draft}
               score={livecdss.scores.cha2ds2vasc?.total ?? 0}
@@ -397,12 +411,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
             />
 
             <HasBledConfirmationModal
-              open={
-                manualScoreModal === "hasbled" ||
-                (ran &&
-                  (draft.chaConfirmed ?? null) === true &&
-                  (draft.hasBledConfirmed ?? null) === null)
-              }
+              open={hasBledPanelOpen}
               patient={patient}
               draft={draft}
               score={livecdss.scores.hasbled?.total ?? 0}
@@ -648,7 +657,9 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
           </section>
 
           {/* RIGHT: Combined Clinical Alert Panel */}
-          <aside className="lg:sticky lg:top-4 lg:self-start space-y-3">
+          <aside
+            className={`space-y-3 ${scorePanelOpen ? "lg:col-span-2" : "lg:sticky lg:top-4 lg:self-start"}`}
+          >
             <div className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
               <div className="border-b border-border bg-muted/40 px-4 py-3">
                 <h2 className="text-sm font-bold text-foreground">

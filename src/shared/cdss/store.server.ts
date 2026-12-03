@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
-import type { SessionUser } from "@/shared/auth/requireAuth.server";
+import type { SessionUser } from "@/shared/db/serverDb.server";
 import type { AuditEntry, EncounterAnswers, Patient } from "./types";
 import { CDSS_ENGINE_VERSION } from "./config";
 import { CDSS_RULE_VERSION } from "./ruleManifest";
@@ -39,7 +39,11 @@ export async function loadAnswers(
       "patient_id",
       patients.map((p) => p.patient_id),
     );
-  if (error) fail("load answers", error);
+  if (error) {
+    // Pages still open if the database refuses reads (e.g. no_login.sql not run yet).
+    console.error("[store] load answers:", error.message);
+    return {};
+  }
 
   const visitByPatient = new Map(patients.map((p) => [p.patient_id, visitOf(p)]));
   const out: Record<string, EncounterAnswers> = {};
@@ -224,7 +228,10 @@ export async function loadOverlays(
     .in("patient_id", patientIds)
     .or("medication_change.not.is.null,event_category.eq.plan")
     .order("occurred_at", { ascending: true });
-  if (error) fail("load clinician overlays", error);
+  if (error) {
+    console.error("[store] load clinician overlays:", error.message);
+    return {};
+  }
 
   const out: Record<string, ClinicianOverlay> = {};
   for (const row of data ?? []) {
