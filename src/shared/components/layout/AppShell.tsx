@@ -72,7 +72,7 @@ export function AppShell({
             </div>
             <div>
               <p className="text-xs font-bold leading-tight">My HEART:AFCArE</p>
-              <p className="text-[9px] text-muted-foreground font-mono">v2026.08.26</p>
+              <p className="text-xs text-muted-foreground font-mono">v2026.08.26</p>
             </div>
           </div>
         </div>
@@ -80,7 +80,7 @@ export function AppShell({
         {selectedId ? (
           <Link
             to="/patients"
-            className="flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary"
+            className="flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary"
           >
             <User className="size-3" />
             <span className="max-w-[100px] truncate">{selectedName || selectedId}</span>
@@ -89,7 +89,7 @@ export function AppShell({
         ) : (
           <Link
             to="/patients"
-            className="rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground shadow-xs"
+            className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-xs"
           >
             Select Patient
           </Link>
@@ -114,7 +114,7 @@ export function AppShell({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold">My HEART:AFCArE</h2>
-                  <p className="text-[10px] text-muted-foreground">Clinical Decision Support</p>
+                  <p className="text-xs text-muted-foreground">Clinical Decision Support</p>
                 </div>
               </div>
               <button
@@ -129,7 +129,7 @@ export function AppShell({
             {/* Active Patient summary if selected */}
             {selectedId && (
               <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
-                <div className="flex items-center justify-between text-[10px] font-semibold text-primary uppercase tracking-wider">
+                <div className="flex items-center justify-between text-xs font-semibold text-primary uppercase tracking-wider">
                   <span>Current Patient</span>
                   <span className="font-mono">{selectedId}</span>
                 </div>
@@ -137,7 +137,7 @@ export function AppShell({
                 <Link
                   to="/patients"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="mt-2 flex items-center justify-center gap-1 rounded bg-card py-1 text-[11px] font-medium text-muted-foreground border border-border hover:text-foreground"
+                  className="mt-2 flex items-center justify-center gap-1 rounded bg-card py-1 text-xs font-medium text-muted-foreground border border-border hover:text-foreground"
                 >
                   <ArrowRightLeft className="size-3" /> Change Patient
                 </Link>
@@ -191,11 +191,11 @@ export function AppShell({
 
             {/* System Status in Drawer Footer */}
             <div className="border-t border-border pt-3 space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 <span className="size-2 rounded-full bg-emerald-500 animate-pulse-dot" />
                 <span>CDSS Rule Engine Online</span>
               </div>
-              <p className="mt-1 text-[9px] leading-tight text-muted-foreground">
+              <p className="mt-1 text-xs leading-tight text-muted-foreground">
                 Clinical assistance system · Does not replace clinical judgement.
               </p>
             </div>
@@ -216,7 +216,7 @@ export function AppShell({
               <p className="text-sm font-bold leading-tight tracking-tight">My HEART:AFCArE</p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="inline-block size-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
-                <span className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-xs font-mono text-muted-foreground">
                   CDSS AF (2026.08.26)
                 </span>
               </div>
@@ -227,7 +227,7 @@ export function AppShell({
           {selectedId ? (
             <>
               <div className="m-2.5 hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 to-primary/[0.02] p-3 shadow-xs xl:block">
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-primary">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-primary">
                   <span className="flex items-center gap-1">
                     <User className="size-3" /> Active Case
                   </span>
@@ -238,7 +238,7 @@ export function AppShell({
                 </p>
                 <Link
                   to="/patients"
-                  className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1 text-[11px] font-medium text-muted-foreground shadow-2xs hover:bg-muted hover:text-foreground transition"
+                  className="mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-1 text-xs font-medium text-muted-foreground shadow-2xs hover:bg-muted hover:text-foreground transition"
                 >
                   <ArrowRightLeft className="size-3" /> Switch Patient
                 </Link>
@@ -258,7 +258,7 @@ export function AppShell({
                 <p className="text-xs font-medium text-muted-foreground">No patient selected</p>
                 <Link
                   to="/patients"
-                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                 >
                   Open Patient Directory →
                 </Link>
@@ -332,7 +332,7 @@ export function AppShell({
           {/* Desktop Sidebar Footer */}
           <div className="border-t border-border p-3 space-y-3">
             <div
-              className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground xl:justify-start"
+              className="flex items-center justify-center gap-2 text-xs text-muted-foreground xl:justify-start"
               title="Clinical decision support assists workflow and does not replace medical judgement."
             >
               <ShieldCheck className="size-3.5 text-primary shrink-0" />
@@ -399,7 +399,7 @@ export function AppShell({
             return (
               <span
                 key={item.to}
-                className="flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium text-muted-foreground/30"
+                className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium text-muted-foreground/30"
               >
                 <Icon className="size-4 opacity-30" />
                 <span>{item.label}</span>
@@ -412,7 +412,7 @@ export function AppShell({
               key={item.to}
               to={item.to}
               search={search}
-              className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[10px] font-medium transition ${
+              className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
                 active ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
               }`}
             >
