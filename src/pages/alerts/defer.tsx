@@ -155,7 +155,7 @@ export function AlertDeferPage({ current, alert }: AlertDeferPageProps) {
           ) : (
             <div className="space-y-4 text-xs">
               <div className="rounded-md border border-border bg-muted/40 p-3.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Triggered Alert
                 </span>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{alert.title}</p>
@@ -190,7 +190,7 @@ export function AlertDeferPage({ current, alert }: AlertDeferPageProps) {
 
               <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
                 <Link to="/alerts" search={{ p: patient.patient_id }}>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="outline" size="sm" className="min-h-11 border-2 border-foreground/40 px-4">
                     Cancel
                   </Button>
                 </Link>
@@ -198,7 +198,7 @@ export function AlertDeferPage({ current, alert }: AlertDeferPageProps) {
                   onClick={submit}
                   disabled={!until || saving}
                   size="sm"
-                  className="gap-1.5 shadow-sm"
+                  className="min-h-11 px-4 gap-1.5 shadow-sm"
                 >
                   {saving ? "Saving…" : "Confirm Defer"}
                   <ArrowRight className="size-3.5" />
