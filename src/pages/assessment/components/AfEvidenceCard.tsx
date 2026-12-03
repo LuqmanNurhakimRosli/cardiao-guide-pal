@@ -27,9 +27,7 @@ export function AfEvidenceCard({
     <div className="rounded-md border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold">AF Evidence (multi-source)</h3>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          {label}
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
       </div>
       <ul className="space-y-1">
         {evidence.map((e, i) => (
@@ -38,9 +36,7 @@ export function AfEvidenceCard({
             className="flex items-center gap-2 rounded border border-border bg-background px-2 py-1 text-xs"
           >
             <span className="text-muted-foreground">{ICONS[e.source]}</span>
-            <span className="font-mono text-[10px] uppercase text-muted-foreground">
-              {e.source}
-            </span>
+            <span className="font-mono text-xs text-muted-foreground">{e.source}</span>
             <span className="truncate">{e.value}</span>
           </li>
         ))}

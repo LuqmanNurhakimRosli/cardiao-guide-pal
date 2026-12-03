@@ -92,7 +92,7 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
             <button
               type="button"
               onClick={onOpenModal}
-              className="rounded bg-muted/80 hover:bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/80 transition-colors border border-border"
+              className="rounded bg-muted/80 hover:bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground/80 transition-colors border border-border"
               title="View Evidence Popup"
             >
               🔍 View Evidence
@@ -162,7 +162,7 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
         />
       </div>
 
-      <div className="mt-2 grid grid-cols-2 gap-1 text-[11px] sm:grid-cols-4">
+      <div className="mt-2 grid grid-cols-2 gap-1 text-xs sm:grid-cols-4">
         {Object.entries(totals.breakdown).map(([k, v]) => (
           <div
             key={k}
@@ -188,7 +188,7 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
         </p>
       )}
 
-      <p className="mt-2 flex items-start gap-1 text-[10px] italic text-muted-foreground">
+      <p className="mt-2 flex items-start gap-1 text-xs italic text-muted-foreground">
         <Info className="mt-0.5 size-3 shrink-0" />
         CHA₂DS₂-VASc with female sex +1 and sex-specific thresholds (ESC 2020 / ACC-AHA 2023):
         recommend ≥2 male, ≥3 female; consider 1 male, 2 female.
@@ -200,7 +200,7 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
 function SourceLabel({ source, complete }: { source: Cha2VaState["source"]; complete: boolean }) {
   if (!complete) {
     return (
-      <p className="mb-2 text-[11px] font-medium text-[var(--clinical-warn)]">
+      <p className="mb-2 text-xs font-medium text-[var(--clinical-warn)]">
         ✏️ Awaiting clinician input
       </p>
     );
@@ -211,7 +211,7 @@ function SourceLabel({ source, complete }: { source: Cha2VaState["source"]; comp
       : source === "manual"
         ? "✏️ Fully completed by clinician"
         : "🟡 Updated by clinician";
-  return <p className="mb-2 text-[11px] font-medium">{label}</p>;
+  return <p className="mb-2 text-xs font-medium">{label}</p>;
 }
 
 function FieldChrome({
@@ -313,7 +313,7 @@ function Pill({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+      className={`rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background hover:bg-muted"

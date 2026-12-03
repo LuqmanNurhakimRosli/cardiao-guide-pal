@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/shared/components/ui/button";
 import type { Patient } from "@/shared/cdss/types";
 import type { ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
@@ -13,6 +14,113 @@ import {
   RotateCcw,
   Check,
 } from "lucide-react";
+
+function PanelHeader({
+  icon,
+  title,
+  score,
+  detail,
+}: {
+  icon: ReactNode;
+  title: string;
+  score: number;
+  detail: string;
+}) {
+  return (
+    <header className="pr-12">
+      <div className="flex items-center gap-2">
+        {icon}
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+      </div>
+      <p className="value-lg mt-2">{score}</p>
+      <p className="label-meta">
+        Score {score} · {detail}
+      </p>
+      <p className="label-meta mt-1">Pre-filled from EMR · tick to override</p>
+    </header>
+  );
+}
+
+interface RowProps {
+  label: string;
+  active: boolean;
+  edited: boolean;
+  points: string;
+  editable: boolean;
+  tone: "primary" | "amber";
+  onToggle?: () => void;
+}
+
+function CheckRow({ label, active, edited, points, editable, tone, onToggle }: RowProps) {
+  const on =
+    tone === "primary"
+      ? "bg-primary/10 border-primary/30 text-foreground font-medium"
+      : "bg-amber-500/10 border-amber-500/30 text-foreground font-medium";
+  const box =
+    tone === "primary"
+      ? "peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground"
+      : "peer-checked:border-amber-600 peer-checked:bg-amber-600 peer-checked:text-white dark:peer-checked:border-amber-500 dark:peer-checked:bg-amber-500";
+  const pts = tone === "primary" ? "text-primary" : "text-amber-600 dark:text-amber-400";
+  return (
+    <label
+      className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition select-none focus-within:ring-2 focus-within:ring-ring ${
+        editable ? "cursor-pointer hover:bg-muted/50" : "cursor-default opacity-85"
+      } ${active ? on : "border-transparent text-muted-foreground"}`}
+    >
+      <input
+        type="checkbox"
+        className="peer sr-only"
+        checked={active}
+        disabled={!editable}
+        onChange={() => onToggle?.()}
+      />
+      <span
+        aria-hidden
+        className={`flex size-5 shrink-0 items-center justify-center rounded border border-muted-foreground/40 bg-background text-transparent transition ${box}`}
+      >
+        <Check className="size-3.5 stroke-[3]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        {label}
+        {edited && <span className="label-meta ml-2">Edited</span>}
+      </span>
+      <span
+        className={`shrink-0 text-sm font-semibold ${active ? pts : "text-muted-foreground/60"}`}
+      >
+        {points}
+      </span>
+    </label>
+  );
+}
+
+function PanelFooter({
+  onResetToEmr,
+  onConfirm,
+  children,
+}: {
+  onResetToEmr?: () => void;
+  onConfirm: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="sticky bottom-0 mt-auto flex items-center justify-between gap-2 border-t border-border bg-card/95 p-3 backdrop-blur">
+      {onResetToEmr ? (
+        <Button
+          variant="ghost"
+          onClick={onResetToEmr}
+          className="min-h-11 text-muted-foreground hover:text-foreground"
+        >
+          <RotateCcw className="mr-1.5 size-4" /> Reset to EMR
+        </Button>
+      ) : (
+        <div />
+      )}
+      <Button onClick={onConfirm} className="min-h-11 font-semibold shadow-xs">
+        {children}
+      </Button>
+    </div>
+  );
+}
 
 interface Cha2VaModalProps {
   open: boolean;
@@ -67,7 +175,7 @@ export function Cha2ds2VaConfirmationModal({
       label: "CHF / LV dysfunction",
       active: chfActive,
       points: "+1",
-      source: draft.chf !== undefined ? "Clinician" : "EMR",
+      edited: draft.chf !== undefined,
       editable: true,
       onToggle: () => setField?.("chf", !chfActive),
     },
@@ -76,7 +184,7 @@ export function Cha2ds2VaConfirmationModal({
       label: "Hypertension",
       active: htnActive,
       points: "+1",
-      source: draft.hypertension !== undefined ? "Clinician" : "EMR",
+      edited: draft.hypertension !== undefined,
       editable: true,
       onToggle: () => setField?.("hypertension", !htnActive),
     },
@@ -85,7 +193,7 @@ export function Cha2ds2VaConfirmationModal({
       label: `Age ${age} (≥75: +2, 65–74: +1)`,
       active: age >= 65,
       points: age >= 75 ? "+2" : age >= 65 ? "+1" : "0",
-      source: draft.age !== undefined ? "Clinician" : "EMR",
+      edited: draft.age !== undefined,
       editable: false,
     },
     {
@@ -93,7 +201,7 @@ export function Cha2ds2VaConfirmationModal({
       label: "Diabetes Mellitus",
       active: dmActive,
       points: "+1",
-      source: draft.diabetes !== undefined ? "Clinician" : "EMR",
+      edited: draft.diabetes !== undefined,
       editable: true,
       onToggle: () => setField?.("diabetes", !dmActive),
     },
@@ -102,7 +210,7 @@ export function Cha2ds2VaConfirmationModal({
       label: "Stroke / TIA History",
       active: strokeActive,
       points: "+2",
-      source: draft.stroke !== undefined ? "Clinician" : "EMR",
+      edited: draft.stroke !== undefined,
       editable: true,
       onToggle: () => setField?.("stroke", !strokeActive),
     },
@@ -111,7 +219,7 @@ export function Cha2ds2VaConfirmationModal({
       label: "Vascular Disease (Prior MI, PAD, Aortic Plaque)",
       active: vascActive,
       points: "+1",
-      source: draft.vascular !== undefined ? "Clinician" : "EMR",
+      edited: draft.vascular !== undefined,
       editable: true,
       onToggle: () => setField?.("vascular", !vascActive),
     },
@@ -120,111 +228,58 @@ export function Cha2ds2VaConfirmationModal({
       label: `Sex category (female) — ${sex}`,
       active: sex === "female",
       points: sex === "female" ? "+1" : "0",
-      source: draft.sex !== undefined ? "Clinician" : "EMR",
+      edited: draft.sex !== undefined,
       editable: false,
     },
   ];
 
   return (
-    <div>
+    <div className="flex min-h-full flex-col">
       <div className="p-5">
-        <div className="mb-3 flex items-center justify-between pr-10">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="size-5 text-[var(--clinical-alert)]" />
-            <h2 className="text-base font-bold text-foreground">
-              CHA₂DS₂-VASc Stroke Risk Assessment
-            </h2>
-          </div>
-          <span
-            className={`rounded-full px-3 py-0.5 text-xs font-bold border transition-colors ${
-              highRisk
-                ? "bg-[var(--clinical-alert-bg)] text-[var(--clinical-alert)] border-[var(--clinical-alert)]/30"
-                : "bg-muted text-muted-foreground border-border"
-            }`}
-          >
-            Score: {displayScore} (
-            {decision === "recommended"
+        <PanelHeader
+          icon={<ShieldAlert className="size-5 text-[var(--clinical-alert)]" />}
+          title="CHA₂DS₂-VASc"
+          score={displayScore}
+          detail={
+            decision === "recommended"
               ? "OAC recommended"
               : decision === "consider"
                 ? "OAC to consider"
-                : "OAC not indicated"}
-            )
-          </span>
-        </div>
+                : "OAC not indicated"
+          }
+        />
 
-        <p className="mb-2.5 text-xs text-muted-foreground leading-relaxed">
-          Verify and adjust patient stroke risk factors. You can toggle criteria directly below to
-          update the clinical score in real-time.
-        </p>
-
-        {/* Interactive Checklist */}
-        <div className="mb-3.5 space-y-1.5 rounded-lg border border-border bg-background/80 p-2.5 text-xs">
+        <div className="mt-4 space-y-1.5">
           {items.map((it) => (
-            <label
+            <CheckRow
               key={it.id}
-              onClick={() => it.editable && it.onToggle?.()}
-              className={`flex items-center justify-between rounded-lg px-2.5 py-2 border transition select-none ${
-                it.editable ? "cursor-pointer hover:bg-muted/50" : "cursor-default opacity-85"
-              } ${
-                it.active
-                  ? "bg-primary/10 border-primary/30 text-foreground font-medium"
-                  : "border-transparent bg-transparent text-muted-foreground"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`flex size-4 items-center justify-center rounded border transition ${
-                    it.active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-muted-foreground/40 bg-background"
-                  }`}
-                >
-                  {it.active && <Check className="size-3 stroke-[3]" />}
-                </div>
-                <span className="font-mono text-[10px] uppercase text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                  {it.source}
-                </span>
-                <span className="text-xs">{it.label}</span>
-              </div>
-              <span
-                className={`text-xs font-semibold ${it.active ? "text-primary" : "text-muted-foreground/60"}`}
-              >
-                {it.active ? (it.points ?? "+1") : "No (0)"}
-              </span>
-            </label>
+              label={it.label}
+              active={it.active}
+              edited={it.edited}
+              points={it.active ? (it.points ?? "+1") : "No (0)"}
+              editable={it.editable}
+              tone="primary"
+              onToggle={it.onToggle}
+            />
           ))}
         </div>
 
         {highRisk && (
-          <div className="mb-3 rounded-lg border border-[var(--clinical-alert)]/30 bg-[var(--clinical-alert-bg)]/40 p-2.5 text-xs text-foreground">
-            <p className="font-semibold text-[var(--clinical-alert)] flex items-center gap-1.5">
-              <AlertTriangle className="size-3.5" /> Anticoagulation Indicated
+          <div className="mt-4 rounded-lg border border-[var(--clinical-alert)]/30 bg-[var(--clinical-alert-bg)]/40 p-3 text-sm text-foreground">
+            <p className="flex items-center gap-1.5 font-semibold text-[var(--clinical-alert)]">
+              <AlertTriangle className="size-4" /> Anticoagulation Indicated
             </p>
-            <p className="mt-0.5 text-muted-foreground text-[11px]">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Guideline recommendation: Oral anticoagulation (DOAC preferred) is recommended for
               stroke prevention.
             </p>
           </div>
         )}
-
-        <div className="flex justify-between items-center pt-2 border-t border-border">
-          {onResetToEmr ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onResetToEmr}
-              className="text-xs h-8 text-muted-foreground hover:text-foreground"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" /> Reset to EMR
-            </Button>
-          ) : (
-            <div />
-          )}
-          <Button size="sm" onClick={onConfirm} className="text-xs h-8 font-semibold shadow-xs">
-            Confirm Score & Proceed <ChevronRight className="ml-1 size-3.5" />
-          </Button>
-        </div>
       </div>
+
+      <PanelFooter onResetToEmr={onResetToEmr} onConfirm={onConfirm}>
+        Confirm Score & Proceed <ChevronRight className="ml-1 size-4" />
+      </PanelFooter>
     </div>
   );
 }
@@ -291,160 +346,107 @@ export function HasBledConfirmationModal({
       id: "hb_hypertension" as const,
       label: `Hypertension (SBP >160; latest SBP: ${bp})`,
       active: hbHtn,
-      source: "Vitals/EMR",
+      edited: draft.hb_hypertension !== undefined,
       onToggle: () => setField?.("hb_hypertension", !hbHtn),
     },
     {
       id: "hb_abnormalRenal" as const,
       label: `Abnormal Renal (creatinine >200; ${creatinine != null ? `${Math.round(creatinine)} µmol/L` : "not recorded"})`,
       active: hbRenal,
-      source: "Labs",
+      edited: draft.hb_abnormalRenal !== undefined,
       onToggle: () => setField?.("hb_abnormalRenal", !hbRenal),
     },
     {
       id: "abnormalLiver" as const,
       label: "Abnormal Liver Function",
       active: hbLiver,
-      source: "Clinician",
+      edited: draft.abnormalLiver !== undefined,
       onToggle: () => setField?.("abnormalLiver", !hbLiver),
     },
     {
       id: "hb_stroke" as const,
       label: "Prior Stroke History",
       active: hbStroke,
-      source: "EMR",
+      edited: draft.hb_stroke !== undefined,
       onToggle: () => setField?.("hb_stroke", !hbStroke),
     },
     {
       id: "bleedingHistory" as const,
       label: "Prior Major Bleeding History",
       active: hbBleed,
-      source: "Clinician",
+      edited: draft.bleedingHistory !== undefined,
       onToggle: () => setField?.("bleedingHistory", !hbBleed),
     },
     {
       id: "hb_labileINR" as const,
       label: "Labile INR (warfarin, TTR <60%)",
       active: hbInr,
-      source: "Labs/Clinician",
+      edited: draft.hb_labileINR !== undefined,
       onToggle: () => setField?.("hb_labileINR", !hbInr),
     },
     {
       id: "hb_elderly" as const,
       label: `Elderly Age (${age} > 65)`,
       active: hbElderly,
-      source: "EMR",
+      edited: draft.hb_elderly !== undefined,
       onToggle: () => setField?.("hb_elderly", !hbElderly),
     },
     {
       id: "hb_drugs" as const,
       label: "Drugs (Aspirin / NSAIDs)",
       active: hbDrugs,
-      source: "Meds/EMR",
+      edited: draft.hb_drugs !== undefined,
       onToggle: () => setField?.("hb_drugs", !hbDrugs),
     },
     {
       id: "alcohol" as const,
       label: "Excess Alcohol Intake",
       active: hbAlcohol,
-      source: "Clinician",
+      edited: draft.alcohol !== undefined,
       onToggle: () => setField?.("alcohol", !hbAlcohol),
     },
   ];
 
   return (
-    <div>
+    <div className="flex min-h-full flex-col">
       <div className="p-5">
-        <div className="mb-3 flex items-center justify-between pr-10">
-          <div className="flex items-center gap-2">
-            <Heart className="size-5 text-[var(--clinical-warn)]" />
-            <h2 className="text-base font-bold text-foreground">
-              HAS-BLED Bleeding Risk Assessment
-            </h2>
-          </div>
-          <span
-            className={`rounded-full px-3 py-0.5 text-xs font-bold border transition-colors ${
-              highRisk
-                ? "bg-[var(--clinical-warn-bg)] text-[var(--clinical-warn)] border-[var(--clinical-warn)]/30"
-                : "bg-muted text-muted-foreground border-border"
-            }`}
-          >
-            Score: {displayScore} ({highRisk ? "High Bleeding Risk ≥3" : "Standard Risk"})
-          </span>
-        </div>
+        <PanelHeader
+          icon={<Heart className="size-5 text-[var(--clinical-warn)]" />}
+          title="HAS-BLED"
+          score={displayScore}
+          detail={highRisk ? "High bleeding risk (≥3)" : "Standard risk"}
+        />
 
-        <p className="mb-2.5 text-xs text-muted-foreground leading-relaxed">
-          Verify and address reversible bleeding risk factors. Toggle any risk factors directly to
-          update score:
-        </p>
-
-        {/* Interactive Checklist */}
-        <div className="mb-3.5 max-h-56 overflow-y-auto space-y-1.5 rounded-lg border border-border bg-background/80 p-2.5 text-xs">
+        <div className="mt-4 space-y-1.5">
           {items.map((it) => (
-            <label
+            <CheckRow
               key={it.id}
-              onClick={() => it.onToggle()}
-              className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 border transition cursor-pointer select-none hover:bg-muted/50 ${
-                it.active
-                  ? "bg-amber-500/10 border-amber-500/30 text-foreground font-medium"
-                  : "border-transparent bg-transparent text-muted-foreground"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`flex size-4 items-center justify-center rounded border transition ${
-                    it.active
-                      ? "border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-500"
-                      : "border-muted-foreground/40 bg-background"
-                  }`}
-                >
-                  {it.active && <Check className="size-3 stroke-[3]" />}
-                </div>
-                <span className="font-mono text-[10px] uppercase text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                  {it.source}
-                </span>
-                <span className="text-xs">{it.label}</span>
-              </div>
-              <span
-                className={`text-xs font-semibold ${
-                  it.active ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/60"
-                }`}
-              >
-                {it.active ? "Yes (+1)" : "No (0)"}
-              </span>
-            </label>
+              label={it.label}
+              active={it.active}
+              edited={it.edited}
+              points={it.active ? "Yes (+1)" : "No (0)"}
+              editable
+              tone="amber"
+              onToggle={it.onToggle}
+            />
           ))}
         </div>
 
-        <div className="mb-3 rounded-lg border border-border bg-muted/40 p-2.5 text-xs text-foreground">
-          <p className="font-medium text-foreground flex items-center gap-1.5">
-            <Info className="size-3.5 text-primary" /> Clinical Note:
+        <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
+          <p className="flex items-center gap-1.5 font-medium text-foreground">
+            <Info className="size-4 text-primary" /> Clinical note
           </p>
-          <p className="mt-0.5 text-muted-foreground text-[11px] leading-relaxed">
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             A high HAS-BLED score is <strong>not a contraindication</strong> to anticoagulation. It
             indicates the need to identify and correct modifiable bleeding risk factors and schedule
             closer monitoring.
           </p>
         </div>
-
-        <div className="flex justify-between items-center pt-2 border-t border-border">
-          {onResetToEmr ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onResetToEmr}
-              className="text-xs h-8 text-muted-foreground hover:text-foreground"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" /> Reset to EMR
-            </Button>
-          ) : (
-            <div />
-          )}
-          <Button size="sm" onClick={onConfirm} className="text-xs h-8 font-semibold shadow-xs">
-            <CheckCircle2 className="mr-1.5 size-3.5" /> Confirm & Proceed to Dashboard
-          </Button>
-        </div>
       </div>
+
+      <PanelFooter onResetToEmr={onResetToEmr} onConfirm={onConfirm}>
+        <CheckCircle2 className="mr-1.5 size-4" /> Confirm & Proceed to Dashboard
+      </PanelFooter>
     </div>
   );
 }

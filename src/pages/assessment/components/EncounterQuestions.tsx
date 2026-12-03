@@ -50,11 +50,11 @@ export function ValveConfirmationCard({ patient, cdss }: { patient: Patient; cds
       aria-labelledby="valve-q"
       className={`rounded-xl border p-3.5 shadow-2xs ${asking ? "border-orange-500/40 bg-orange-500/5" : "border-border bg-card"}`}
     >
-      <h3
-        id="valve-q"
-        className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
-      >
-        <ShieldQuestion className="size-4 text-orange-600" /> Possible valvular AF
+      <h3 id="valve-q" className="flex items-center gap-2 text-sm font-semibold">
+        <ShieldQuestion
+          className={`size-4 ${asking ? "text-orange-600" : "text-muted-foreground"}`}
+        />{" "}
+        Possible valvular AF
       </h3>
       <p className="mt-1.5 text-xs text-muted-foreground">
         Diagnosis code (
@@ -78,12 +78,12 @@ export function ValveConfirmationCard({ patient, cdss }: { patient: Patient; cds
         ))}
       </div>
       {saving && (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Loader2 className="size-3 animate-spin" /> Saving and re-running CDSS…
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-[11px] text-destructive">
+        <p role="alert" className="mt-2 text-xs text-destructive">
           {error}
         </p>
       )}
@@ -107,28 +107,23 @@ export function RateControlCard({ patient, cdss }: { patient: Patient; cdss: Cds
       aria-labelledby="rate-q"
       className="rounded-xl border border-border bg-card p-3.5 shadow-2xs"
     >
-      <h3
-        id="rate-q"
-        className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
-      >
+      <h3 id="rate-q" className="flex items-center gap-2 text-sm font-semibold">
         <HeartPulse className="size-4 text-rose-600" /> Rate control
       </h3>
       <dl className="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
         <div className="rounded-lg border border-border/60 bg-background/50 p-2">
-          <dt className="text-[10px] font-bold uppercase text-muted-foreground">Resting HR</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Resting HR</dt>
           <dd className="mt-0.5 font-mono font-bold">
             {hr != null ? `${hr} bpm` : "Not recorded"}
             {patient.vitals.heart_rate_date && (
-              <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
                 ({patient.vitals.heart_rate_date})
               </span>
             )}
           </dd>
         </div>
         <div className="rounded-lg border border-border/60 bg-background/50 p-2">
-          <dt className="text-[10px] font-bold uppercase text-muted-foreground">
-            Rate-control drugs
-          </dt>
+          <dt className="text-xs font-medium text-muted-foreground">Rate-control drugs</dt>
           <dd className="mt-0.5 font-semibold">
             {rcDrugs.length
               ? rcDrugs.map((m) => `${m.name} ${m.dose ?? ""}`.trim()).join(", ")
@@ -136,13 +131,13 @@ export function RateControlCard({ patient, cdss }: { patient: Patient; cdss: Cds
           </dd>
         </div>
         <div className="rounded-lg border border-border/60 bg-background/50 p-2">
-          <dt className="text-[10px] font-bold uppercase text-muted-foreground">Latest echo</dt>
+          <dt className="text-xs font-medium text-muted-foreground">Latest echo</dt>
           <dd className="mt-0.5 font-mono font-semibold">
             {patient.echo?.latest_date ?? "None on record"}
           </dd>
         </div>
       </dl>
-      <p className="mt-1.5 text-[10px] text-muted-foreground">
+      <p className="mt-1.5 text-xs text-muted-foreground">
         Target resting HR &lt;{RULES.rate.hrUncontrolled} bpm · echo within{" "}
         {RULES.rate.echoMaxAgeMonths} months
       </p>
@@ -170,19 +165,19 @@ export function RateControlCard({ patient, cdss }: { patient: Patient; cdss: Cds
       )}
 
       {findings.length > 0 && (
-        <ul className="mt-3 space-y-1 text-[11px] text-muted-foreground">
+        <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
           {findings.map((f) => (
             <li key={f.id}>• {f.title}</li>
           ))}
         </ul>
       )}
       {saving && (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Loader2 className="size-3 animate-spin" /> Saving and re-running CDSS…
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-[11px] text-destructive">
+        <p role="alert" className="mt-2 text-xs text-destructive">
           {error}
         </p>
       )}

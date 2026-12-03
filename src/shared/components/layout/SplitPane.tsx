@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { X } from "lucide-react";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
 
@@ -21,8 +22,19 @@ export function SplitPane({ open, onOpenChange, panelTitle, panel, children }: S
         {open && (
           <aside
             aria-label={panelTitle}
-            className="w-[min(420px,34vw)] shrink-0 overflow-y-auto border-l border-border bg-card animate-in slide-in-from-right motion-reduce:animate-none"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") onOpenChange(false);
+            }}
+            className="relative w-[min(420px,34vw)] shrink-0 overflow-y-auto border-l border-border bg-card animate-in slide-in-from-right motion-reduce:animate-none"
           >
+            <button
+              type="button"
+              aria-label="Close panel"
+              onClick={() => onOpenChange(false)}
+              className="absolute right-1 top-1 z-10 flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-5" />
+            </button>
             {panel}
           </aside>
         )}

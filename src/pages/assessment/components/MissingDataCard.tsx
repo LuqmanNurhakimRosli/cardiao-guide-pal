@@ -21,14 +21,14 @@ export function MissingDataCard({ reminders }: { reminders: CdssAlert[] }) {
           return (
             <li key={r.id} className="rounded border border-border bg-card px-2 py-1.5 text-xs">
               <p className="font-medium">{r.title}</p>
-              {r.detail && <p className="mt-0.5 text-[11px] text-muted-foreground">{r.detail}</p>}
+              {r.detail && <p className="mt-0.5 text-xs text-muted-foreground">{r.detail}</p>}
               {impact && (
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   <span className="font-semibold">Impact:</span> {impact}
                 </p>
               )}
               {action && (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   <span className="font-semibold">Action:</span> {action}
                 </p>
               )}
@@ -36,7 +36,7 @@ export function MissingDataCard({ reminders }: { reminders: CdssAlert[] }) {
           );
         })}
       </ul>
-      <p className="mt-2 text-[10px] italic text-muted-foreground">
+      <p className="mt-2 text-xs italic text-muted-foreground">
         Arrange monitoring to complete the clinical picture.
       </p>
     </div>

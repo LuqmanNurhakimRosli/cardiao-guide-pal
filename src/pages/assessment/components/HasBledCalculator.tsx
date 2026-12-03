@@ -116,7 +116,7 @@ export function HasBledCalculator({ patient, draft, setField, onOpenModal }: Pro
             <button
               type="button"
               onClick={onOpenModal}
-              className="rounded bg-muted/80 hover:bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/80 transition-colors border border-border"
+              className="rounded bg-muted/80 hover:bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground/80 transition-colors border border-border"
               title="View Evidence Popup"
             >
               🔍 View Evidence
@@ -134,7 +134,7 @@ export function HasBledCalculator({ patient, draft, setField, onOpenModal }: Pro
         </span>
       </div>
 
-      <p className="mb-2 text-[11px] font-medium">
+      <p className="mb-2 text-xs font-medium">
         {source === "auto"
           ? "✅ Auto-prefilled from EMR — please confirm clinical items"
           : source === "hybrid"
@@ -191,7 +191,7 @@ export function HasBledCalculator({ patient, draft, setField, onOpenModal }: Pro
         </div>
       )}
 
-      <p className="mt-2 flex items-start gap-1 text-[10px] italic text-muted-foreground">
+      <p className="mt-2 flex items-start gap-1 text-xs italic text-muted-foreground">
         <Info className="mt-0.5 size-3 shrink-0" />
         This calculation supports clinical decision-making and does not replace clinician judgement.
       </p>
@@ -212,7 +212,7 @@ function Pill({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+      className={`rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background hover:bg-muted"

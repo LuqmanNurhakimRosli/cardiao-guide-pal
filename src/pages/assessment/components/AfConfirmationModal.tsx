@@ -33,14 +33,12 @@ export function AfConfirmationModal({
         <ul className="mb-4 space-y-1 rounded border border-border bg-background p-2">
           {evidence.map((e, i) => (
             <li key={i} className="flex items-center gap-2 text-xs">
-              <span className="font-mono text-[10px] uppercase text-muted-foreground">
-                {e.source}
-              </span>
+              <span className="font-mono text-xs text-muted-foreground">{e.source}</span>
               <span>{e.value}</span>
             </li>
           ))}
         </ul>
-        <p className="mb-4 text-[11px] italic text-muted-foreground">
+        <p className="mb-4 text-xs italic text-muted-foreground">
           Rejecting will terminate the CDSS workflow for this encounter.
         </p>
         <div className="flex justify-end gap-2">
