@@ -7,6 +7,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { OPEN_ACCESS } from "@/shared/auth/openAccess";
 
 import appCss from "../styles.css?url";
 
@@ -38,7 +39,22 @@ export const Route = createRootRoute({
   // S-01: every page needs a session. Data is also guarded server-side by requireAuth;
   // this only sends signed-out users to the login page (runs in the browser, defaultSsr: false).
   beforeLoad: async ({ location }) => {
-    if (typeof window === "undefined" || PUBLIC_PATHS.has(location.pathname)) return;
+    if (typeof window === "undefined") return;
+    if (OPEN_ACCESS) {
+      // Open access: no login page; each visitor gets an anonymous guest session.
+      if (location.pathname === "/login") throw redirect({ to: "/patients" });
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        const { error } = await supabase.auth.signInAnonymously();
+        if (error) {
+          throw new Error(
+            "Guest access is not enabled. In Supabase turn on Authentication → Sign In / Providers → Allow anonymous sign-ins.",
+          );
+        }
+      }
+      return;
+    }
+    if (PUBLIC_PATHS.has(location.pathname)) return;
     const { data } = await supabase.auth.getSession();
     if (!data.session) {
       throw redirect({ to: "/login", search: { redirect: location.href } });

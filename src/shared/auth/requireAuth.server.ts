@@ -41,8 +41,11 @@ export async function verifyBearer(authHeader: string | null): Promise<Session |
   // A valid Supabase account is not enough: only accounts the project team has given a
   // clinician role (app_metadata, writable only with the service role / dashboard) get in.
   const appMeta = (claims.app_metadata ?? {}) as { role?: unknown };
-  const role = typeof appMeta.role === "string" ? appMeta.role : null;
-  if (!role || !CLINICAL_ROLES.has(role)) return null;
+  const assigned = typeof appMeta.role === "string" ? appMeta.role : null;
+  // Open-access mode: anonymous guest sessions are allowed (see src/shared/auth/openAccess.ts).
+  const guest = claims.is_anonymous === true && process.env.OPEN_ACCESS === "true";
+  const role = guest ? "guest" : assigned;
+  if (!role || (!guest && !CLINICAL_ROLES.has(role))) return null;
 
   return {
     user: {

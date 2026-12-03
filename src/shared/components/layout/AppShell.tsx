@@ -21,8 +21,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 function SignOutButton() {
   const [email, setEmail] = useState<string | null>(null);
+  const [guest, setGuest] = useState(false);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
+    supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user;
+      setGuest(!!user?.is_anonymous);
+      setEmail(user?.is_anonymous ? "Guest (no login)" : (user?.email ?? null));
+    });
   }, []);
 
   return (
@@ -30,15 +35,17 @@ function SignOutButton() {
       <span className="truncate text-[11px] text-muted-foreground" title={email ?? undefined}>
         {email}
       </span>
-      <button
-        onClick={async () => {
-          await supabase.auth.signOut();
-          window.location.assign("/login");
-        }}
-        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
-      >
-        <LogOut className="size-3.5" /> Sign out
-      </button>
+      {!guest && (
+        <button
+          onClick={async () => {
+            await supabase.auth.signOut();
+            window.location.assign("/login");
+          }}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        >
+          <LogOut className="size-3.5" /> Sign out
+        </button>
+      )}
     </div>
   );
 }

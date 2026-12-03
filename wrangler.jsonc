@@ -9,6 +9,8 @@
   "vars": {
     "SUPABASE_URL": "https://imxgxxmnrlvlqqcfrjxx.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_GOiID1yqm5MmyyPoxDggHw_uSjH1F5N",
-    "SUPABASE_PROJECT_ID": "imxgxxmnrlvlqqcfrjxx"
+    "SUPABASE_PROJECT_ID": "imxgxxmnrlvlqqcfrjxx",
+    // Open-access mode: no login page (anonymous guest sessions). Remove to require login.
+    "OPEN_ACCESS": "true"
   }
 }

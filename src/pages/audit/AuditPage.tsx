@@ -286,7 +286,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
                         </span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-muted-foreground">
-                        {a.clinician_email ?? a.clinician_id ?? "—"}
+                        {a.clinician_email ?? (a.clinician_id ? "Guest" : "—")}
                       </td>
                     </tr>
                   ))}
