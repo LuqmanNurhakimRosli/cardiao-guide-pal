@@ -179,7 +179,7 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
             <div className="space-y-4 text-xs">
               {/* Alert card */}
               <div className="rounded-md border border-border bg-muted/40 p-3.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Triggered Alert
                 </span>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{alert.title}</p>
@@ -189,7 +189,7 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
               {/* Recommendation advisory */}
               {alert.recommendation && (
                 <div className="rounded-md border border-border bg-primary/5 p-3.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                  <span className="text-xs font-bold uppercase tracking-wider text-primary">
                     Advisory Recommendation
                   </span>
                   <p className="text-xs font-medium text-foreground mt-1">{alert.recommendation}</p>
@@ -207,7 +207,7 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label htmlFor="med" className="text-[11px]">
+                      <Label htmlFor="med" className="text-xs">
                         Medication
                       </Label>
                       <Input
@@ -218,7 +218,7 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="dose" className="text-[11px] font-semibold text-primary">
+                      <Label htmlFor="dose" className="text-xs font-semibold text-primary">
                         Recommended New Dose
                       </Label>
                       <Input
@@ -244,11 +244,11 @@ export function AlertAcceptPage({ current, alert }: AlertAcceptPageProps) {
 
               <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
                 <Link to="/alerts" search={{ p: patient.patient_id }}>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="outline" size="sm" className="min-h-11 border-2 border-foreground/40 px-4">
                     Cancel
                   </Button>
                 </Link>
-                <Button onClick={save} disabled={saving} size="sm" className="gap-1.5 shadow-sm">
+                <Button onClick={save} disabled={saving} size="sm" className="min-h-11 px-4 min-h-11 px-4 gap-1.5 shadow-sm">
                   {saving ? "Saving…" : "Save & Proceed"}
                   <ArrowRight className="size-3.5" />
                 </Button>
