@@ -324,14 +324,14 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs shadow-2xs">
-                      <ShieldAlert className="size-3.5 text-red-500" />
+                      <ShieldAlert className="size-3.5 text-muted-foreground" />
                       <span className="text-muted-foreground font-medium">CHA₂DS₂-VASc:</span>
                       <span className="font-bold text-foreground font-mono">
                         {scoreText(livecdss.scores.cha2ds2vasc?.total)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs shadow-2xs">
-                      <Heart className="size-3.5 text-amber-500" />
+                      <Heart className="size-3.5 text-muted-foreground" />
                       <span className="text-muted-foreground font-medium">HAS-BLED:</span>
                       <span className="font-bold text-foreground font-mono">
                         {scoreText(livecdss.scores.hasbled?.total)}
