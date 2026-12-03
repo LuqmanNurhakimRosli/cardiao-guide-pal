@@ -172,6 +172,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      is_clinician: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       save_encounter_answer: {
         Args: {
           p_patient_id: string;

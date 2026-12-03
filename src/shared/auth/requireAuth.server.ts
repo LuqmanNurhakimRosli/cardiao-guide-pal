@@ -43,7 +43,12 @@ export async function verifyBearer(authHeader: string | null): Promise<Session |
   const appMeta = (claims.app_metadata ?? {}) as { role?: unknown };
   const assigned = typeof appMeta.role === "string" ? appMeta.role : null;
   // Open-access mode: anonymous guest sessions are allowed (see src/shared/auth/openAccess.ts).
-  const guest = claims.is_anonymous === true && process.env.OPEN_ACCESS === "true";
+  // Guests need BOTH the deploy flag and the database switch (public.is_clinician() checks
+  // cdss_settings.open_access), so open_access_off.sql stops them everywhere at once.
+  const guest =
+    claims.is_anonymous === true &&
+    process.env.OPEN_ACCESS === "true" &&
+    (await db.rpc("is_clinician")).data === true;
   const role = guest ? "guest" : assigned;
   if (!role || (!guest && !CLINICAL_ROLES.has(role))) return null;
 
