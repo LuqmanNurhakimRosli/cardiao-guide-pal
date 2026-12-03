@@ -11,6 +11,7 @@ import { evaluateBP, parseBP } from "./rules/bloodPressure";
 import { evaluateHbA1c } from "./rules/hba1c";
 import { detectMissingData } from "./rules/missingData";
 import { buildAlert } from "./rules/alertBuilder";
+import { reconcileOacReminder } from "./oacConsistency";
 import {
   RULES,
   DRUGS,
@@ -192,6 +193,8 @@ export function evaluate(patient: Patient, opts: EvaluateOptions = {}): CdssResu
   if (merged.some((a) => KEPT_MISSING_DATA.has(a.id))) {
     merged = merged.filter((a) => a.id !== "clcr-missing");
   }
+  // F3: never tell the clinician to continue an OAC that a dose alert says to stop.
+  merged = reconcileOacReminder(merged);
   const sorted = sortAlerts(merged as unknown as RuleAlert[]) as unknown as CdssAlert[];
 
   const calculatedAt = new Date().toISOString();
