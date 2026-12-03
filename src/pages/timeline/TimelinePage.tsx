@@ -110,20 +110,20 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
   const getCompletenessBadge = (status: "Complete" | "Partial" | "Missing") => {
     if (status === "Complete") {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 border border-emerald-500/20">
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-600 border border-emerald-500/20">
           <CheckCircle2 className="size-3" /> Complete
         </span>
       );
     }
     if (status === "Partial") {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 border border-amber-500/20">
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600 border border-amber-500/20">
           <AlertCircle className="size-3" /> Partial
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
         <HelpCircle className="size-3" /> Missing
       </span>
     );
@@ -154,7 +154,7 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
           <div>
             <div className="flex items-center gap-2">
               <Calendar className="size-4 text-primary" />
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
                 Individual Patient Research Timeline
               </span>
             </div>
@@ -197,16 +197,16 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 1. Prior 12 Months
               </span>
               {getCompletenessBadge(timelineSummary.pre_alert_window.completeness)}
             </div>
             <p className="mt-1.5 font-bold text-foreground text-sm">Pre-Alert Baseline Window</p>
-            <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+            <p className="text-xs font-mono text-muted-foreground mt-0.5">
               {timelineSummary.pre_alert_window.start} → {timelineSummary.pre_alert_window.end}
             </p>
-            <div className="mt-2 text-[11px] text-muted-foreground space-y-0.5">
+            <div className="mt-2 text-xs text-muted-foreground space-y-0.5">
               <p>
                 • <strong>{timelineSummary.pre_alert_window.events_count}</strong> baseline
                 observations
@@ -225,16 +225,16 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">
                 2. Point-of-Care Encounter
               </span>
               {getCompletenessBadge(timelineSummary.index_encounter_window.completeness)}
             </div>
             <p className="mt-1.5 font-bold text-foreground text-sm">Index Consultation Window</p>
-            <p className="text-[11px] font-mono text-primary font-bold mt-0.5">
+            <p className="text-xs font-mono text-primary font-bold mt-0.5">
               {timelineSummary.index_encounter_window.date}
             </p>
-            <div className="mt-2 text-[11px] text-muted-foreground space-y-0.5">
+            <div className="mt-2 text-xs text-muted-foreground space-y-0.5">
               <p>
                 • <strong>{timelineSummary.index_encounter_window.events_count}</strong>{" "}
                 consultation events & CDSS rules
@@ -253,16 +253,16 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 3. 3 Months Follow-Up
               </span>
               {getCompletenessBadge(timelineSummary.post_alert_window.completeness)}
             </div>
             <p className="mt-1.5 font-bold text-foreground text-sm">Post-Alert Outcome Window</p>
-            <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+            <p className="text-xs font-mono text-muted-foreground mt-0.5">
               {timelineSummary.post_alert_window.start} → {timelineSummary.post_alert_window.end}
             </p>
-            <div className="mt-2 text-[11px] text-muted-foreground space-y-0.5">
+            <div className="mt-2 text-xs text-muted-foreground space-y-0.5">
               <p>
                 • <strong>{timelineSummary.post_alert_window.events_count}</strong> follow-up events
                 recorded
@@ -327,11 +327,11 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-foreground">{evt.title}</span>
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-md bg-background px-2 py-0.5 text-[10px] font-mono font-medium text-muted-foreground border border-border/50">
+                          <span className="rounded-md bg-background px-2 py-0.5 text-xs font-mono font-medium text-muted-foreground border border-border/50">
                             {evt.date}
                           </span>
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold capitalize ${
+                            className={`rounded-md px-2 py-0.5 text-xs font-bold capitalize ${
                               evt.window === "pre-alert"
                                 ? "bg-blue-500/10 text-blue-700 dark:text-blue-300"
                                 : evt.window === "index"
@@ -461,7 +461,7 @@ export function TimelinePage({ current, actions }: TimelinePageProps) {
                       <span className="font-bold text-rose-600">
                         {current.cdss.scores.hasbled?.total ?? 0}
                       </span>
-                      <div className="mt-1 text-[11px] font-bold text-emerald-600">
+                      <div className="mt-1 text-xs font-bold text-emerald-600">
                         {actions.length} CDSS Action(s) Logged
                       </div>
                     </td>
