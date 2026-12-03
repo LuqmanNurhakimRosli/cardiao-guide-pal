@@ -247,10 +247,10 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
           panelTitle="Score checks"
           panel={scorePanel}
         >
-          <div className="mx-auto max-w-7xl px-3 sm:px-5 py-4 space-y-4">
+          <div className="@container mx-auto max-w-[1600px] px-4 @3xl:px-6 py-4 space-y-4">
             {/* Top Hero Patient Demographics Banner */}
             <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3.5">
                   <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary border border-primary/20 shadow-xs font-bold text-lg">
                     {patient.name.charAt(0)}
@@ -307,7 +307,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                 </div>
 
                 {/* Quick Clinical Status Summary */}
-                <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
+                <div className="flex flex-wrap items-center gap-2 self-start @2xl:self-center">
                   <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background/80 px-2.5 py-1.5 text-xs shadow-2xs">
                     <Pill className="size-3.5 text-primary" />
                     <span className="text-muted-foreground font-medium">Active Rx:</span>
@@ -350,7 +350,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
             )}
 
             {/* Clinical Grid Layout (Responsive 3-Column on Desktop, Stacked on Mobile/Tablet) */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr_340px]">
+            <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-[260px_1fr] @6xl:grid-cols-[260px_1fr_360px]">
               {/* LEFT: Clinical Background & Diagnoses */}
               <aside className="space-y-3">
                 <Section
@@ -455,7 +455,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   icon={<Activity className="size-4 text-blue-600" />}
                   title="Vitals & Encounters"
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
                     {[0, 1].map((i) => {
                       const r = validBp[i];
                       const sys = r ? (parseBP(r.value)?.sys ?? 0) : 0;
@@ -494,7 +494,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   icon={<FlaskConical className="size-4 text-purple-600" />}
                   title="Laboratory Metrics & Clearance"
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
                     <Stat
                       label="Creatinine"
                       value={
@@ -681,7 +681,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
               </section>
 
               {/* RIGHT: Combined Clinical Alert Panel */}
-              <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+              <aside className="space-y-3 @3xl:col-span-2 @6xl:col-span-1 @6xl:sticky @6xl:top-4 @6xl:self-start">
                 <div className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
                   <div className="border-b border-border bg-muted/40 px-4 py-3">
                     <h2 className="text-sm font-bold text-foreground">
