@@ -205,95 +205,164 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
             No audit records match the selected filters.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-muted/50 text-left border-b border-border font-semibold uppercase tracking-wider text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3">Date & Time</th>
-                    <th className="px-3 py-3">Patient / MRN</th>
-                    <th className="px-3 py-3">Alert Description</th>
-                    <th className="px-3 py-3">Action Taken</th>
-                    <th className="px-3 py-3">Clinical Details / Override Reason</th>
-                    <th className="px-3 py-3">Window</th>
-                    <th className="px-4 py-3">Clinician</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {paged.map((a: AuditEntry) => (
-                    <tr key={a.id} className="align-top hover:bg-muted/30 transition-colors">
-                      <td className="px-4 py-3 font-mono text-[11px] whitespace-nowrap text-muted-foreground">
-                        {new Date(a.timestamp).toLocaleString()}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <div className="font-bold text-primary font-mono">{a.patient_id}</div>
-                        <div className="text-[10px] font-mono text-muted-foreground">
+          <>
+            <ul className="space-y-3 md:hidden" aria-label="Audit records">
+              {paged.map((a: AuditEntry) => (
+                <li key={a.id} className="rounded-xl border border-border bg-card p-3.5 shadow-2xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-foreground text-sm">{a.alert_title}</p>
+                      <p className="font-mono text-xs text-primary font-bold">
+                        {a.patient_id}
+                        <span className="ml-2 text-muted-foreground font-normal">
                           {a.mrn ?? "—"}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 min-w-[200px]">
-                        <div className="font-semibold text-foreground">{a.alert_title}</div>
-                        {a.snapshot?.cha2ds2va != null && (
-                          <div className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                            CHA₂DS₂-VASc: {a.snapshot.cha2ds2vasc ?? "—"} · CrCl:{" "}
-                            {a.snapshot.clcr ?? "—"} mL/min
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
-                            a.action === "accept"
-                              ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                              : a.action === "override"
-                                ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
-                                : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                          }`}
-                        >
-                          {a.action}
                         </span>
-                      </td>
-                      <td className="px-3 py-3 text-muted-foreground min-w-[220px]">
-                        {a.override_reason && (
-                          <div className="font-semibold text-foreground">
-                            Reason: {a.override_reason}
-                          </div>
-                        )}
-                        {a.override_notes && (
-                          <div className="text-[11px] mt-0.5 leading-relaxed">
-                            Notes: {a.override_notes}
-                          </div>
-                        )}
-                        {a.defer_until && (
-                          <div className="text-[11px] font-mono font-semibold text-amber-600">
-                            Deferred until: {a.defer_until}
-                          </div>
-                        )}
-                        {a.med_change && (
-                          <div className="text-[11px] font-bold text-primary font-mono">
-                            Prescription: {a.med_change.name} → {a.med_change.new_dose}
-                          </div>
-                        )}
-                        {!a.override_reason &&
-                          !a.override_notes &&
-                          !a.defer_until &&
-                          !a.med_change &&
-                          "—"}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-mono uppercase font-bold text-muted-foreground">
-                          {a.research_window ?? "index"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-muted-foreground">
-                        {a.clinician_email ?? "Open access (no login)"}
-                      </td>
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase border ${
+                        a.action === "accept"
+                          ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
+                          : a.action === "override"
+                            ? "bg-rose-500/10 text-rose-700 border-rose-500/20"
+                            : "bg-amber-500/10 text-amber-700 border-amber-500/20"
+                      }`}
+                    >
+                      {a.action}
+                    </span>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                    <dt className="label-meta">Date</dt>
+                    <dd className="font-mono">{new Date(a.timestamp).toLocaleString()}</dd>
+                    <dt className="label-meta">Window</dt>
+                    <dd className="font-mono uppercase">{a.research_window ?? "index"}</dd>
+                    <dt className="label-meta">Clinician</dt>
+                    <dd className="font-mono break-all">
+                      {a.clinician_email ?? "Open access (no login)"}
+                    </dd>
+                    {a.override_reason && (
+                      <>
+                        <dt className="label-meta">Reason</dt>
+                        <dd>{a.override_reason}</dd>
+                      </>
+                    )}
+                    {a.override_notes && (
+                      <>
+                        <dt className="label-meta">Notes</dt>
+                        <dd>{a.override_notes}</dd>
+                      </>
+                    )}
+                    {a.defer_until && (
+                      <>
+                        <dt className="label-meta">Deferred until</dt>
+                        <dd className="font-mono">{a.defer_until}</dd>
+                      </>
+                    )}
+                    {a.med_change && (
+                      <>
+                        <dt className="label-meta">Prescription</dt>
+                        <dd className="font-mono">
+                          {a.med_change.name} → {a.med_change.new_dose}
+                        </dd>
+                      </>
+                    )}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+              <div className="max-h-[70dvh] overflow-auto">
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 z-10 bg-muted text-left border-b border-border font-semibold text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3">Date & Time</th>
+                      <th className="px-3 py-3">Patient / MRN</th>
+                      <th className="px-3 py-3">Alert Description</th>
+                      <th className="px-3 py-3">Action Taken</th>
+                      <th className="px-3 py-3">Clinical Details / Override Reason</th>
+                      <th className="px-3 py-3">Window</th>
+                      <th className="px-4 py-3">Clinician</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {paged.map((a: AuditEntry) => (
+                      <tr
+                        key={a.id}
+                        className="min-h-11 align-top hover:bg-muted/30 transition-colors"
+                      >
+                        <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
+                          {new Date(a.timestamp).toLocaleString()}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <div className="font-bold text-primary font-mono">{a.patient_id}</div>
+                          <div className="text-xs font-mono text-muted-foreground">
+                            {a.mrn ?? "—"}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 min-w-[200px]">
+                          <div className="font-semibold text-foreground">{a.alert_title}</div>
+                          {a.snapshot?.cha2ds2va != null && (
+                            <div className="text-xs text-muted-foreground font-mono mt-0.5">
+                              CHA₂DS₂-VASc: {a.snapshot.cha2ds2vasc ?? "—"} · CrCl:{" "}
+                              {a.snapshot.clcr ?? "—"} mL/min
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider border ${
+                              a.action === "accept"
+                                ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                                : a.action === "override"
+                                  ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                                  : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                            }`}
+                          >
+                            {a.action}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-muted-foreground min-w-[220px]">
+                          {a.override_reason && (
+                            <div className="font-semibold text-foreground">
+                              Reason: {a.override_reason}
+                            </div>
+                          )}
+                          {a.override_notes && (
+                            <div className="text-xs mt-0.5 leading-relaxed">
+                              Notes: {a.override_notes}
+                            </div>
+                          )}
+                          {a.defer_until && (
+                            <div className="text-xs font-mono font-semibold text-amber-600">
+                              Deferred until: {a.defer_until}
+                            </div>
+                          )}
+                          {a.med_change && (
+                            <div className="text-xs font-bold text-primary font-mono">
+                              Prescription: {a.med_change.name} → {a.med_change.new_dose}
+                            </div>
+                          )}
+                          {!a.override_reason &&
+                            !a.override_notes &&
+                            !a.defer_until &&
+                            !a.med_change &&
+                            "—"}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-mono uppercase font-bold text-muted-foreground">
+                            {a.research_window ?? "index"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-muted-foreground">
+                          {a.clinician_email ?? "Open access (no login)"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
         {filtered.length > 0 && (
