@@ -239,7 +239,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold">OAC Recommended</span>
+              <span className="text-xs font-semibold">OAC Recommended</span>
               <div className="flex size-6 items-center justify-center rounded-md bg-amber-500/10 text-amber-600">
                 <ShieldAlert className="size-3.5" />
               </div>
@@ -254,7 +254,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
 
           <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold">High Bleed Risk (≥3)</span>
+              <span className="text-xs font-semibold">High Bleed Risk (≥3)</span>
               <div className="flex size-6 items-center justify-center rounded-md bg-rose-500/10 text-rose-600">
                 <HeartPulse className="size-3.5" />
               </div>
@@ -269,7 +269,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
 
           <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold">Dose Safety Alerts</span>
+              <span className="text-xs font-semibold">Dose Safety Alerts</span>
               <div className="flex size-6 items-center justify-center rounded-md bg-purple-500/10 text-purple-600">
                 <Pill className="size-3.5" />
               </div>
@@ -284,7 +284,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
 
           <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
             <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-[11px] font-semibold">Possible Valvular AF</span>
+              <span className="text-xs font-semibold">Possible Valvular AF</span>
               <div className="flex size-6 items-center justify-center rounded-md bg-blue-500/10 text-blue-600">
                 <Activity className="size-3.5" />
               </div>
@@ -451,7 +451,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                         {p.patient_id}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.2 text-[9px] font-semibold ${
+                        className={`rounded px-1.5 py-0.2 text-xs font-semibold ${
                           isReal
                             ? "bg-emerald-500/10 text-emerald-600"
                             : "bg-blue-500/10 text-blue-600"
@@ -461,7 +461,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                       </span>
                     </div>
                     <h3 className="mt-0.5 text-sm font-bold text-foreground">{p.name}</h3>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Age: {p.age} · {p.sex} · MRN: {p.mrn ?? "—"}
                     </p>
                   </div>
@@ -471,13 +471,13 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                     aria-label={countLabel(p.alerts_count, p.reminders_count)}
                   >
                     {p.alerts_count > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-600 border border-rose-500/20">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs font-bold text-rose-600 border border-rose-500/20">
                         <AlertTriangle className="size-3" /> {p.alerts_count} Alert
                         {p.alerts_count > 1 ? "s" : ""}
                       </span>
                     )}
                     {p.reminders_count > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-700 border border-sky-500/20">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 border border-sky-500/20">
                         <Bell className="size-3" /> {p.reminders_count} Reminder
                         {p.reminders_count > 1 ? "s" : ""}
                       </span>
@@ -487,7 +487,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
 
                 <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-2 text-xs">
                   <div>
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold">
                       CHA₂DS₂-VASc
                     </span>
                     <p
@@ -497,7 +497,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                     </p>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold">
+                    <span className="text-xs text-muted-foreground uppercase font-semibold">
                       HAS-BLED
                     </span>
                     <p
@@ -516,7 +516,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                   <Link
                     to="/"
                     search={{ p: p.patient_id }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs active:scale-95 transition"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs active:scale-95 transition"
                   >
                     Open CDSS <ArrowRight className="size-3.5" />
                   </Link>
@@ -528,9 +528,9 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
 
         {/* Desktop / Laptop Table View (Hidden on mobile) */}
         <div className="hidden md:block overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-          <div className="overflow-x-auto">
+          <div className="max-h-[70dvh] overflow-auto">
             <table className="w-full text-xs">
-              <thead className="border-b border-border bg-muted/50 text-left font-semibold uppercase tracking-wider text-muted-foreground">
+              <thead className="sticky top-0 z-10 border-b border-border bg-muted text-left font-semibold text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Patient / ID</th>
                   <th className="px-3 py-3">MRN</th>
@@ -549,7 +549,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                   return (
                     <tr
                       key={p.patient_id}
-                      className={`group transition-colors hover:bg-muted/40 ${
+                      className={`group min-h-11 transition-colors hover:bg-muted/40 ${
                         hasAlerts ? "bg-amber-500/[0.015]" : ""
                       }`}
                     >
@@ -561,7 +561,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                                 {p.patient_id}
                               </span>
                               <span
-                                className={`inline-flex items-center rounded-md px-1.5 py-0.2 text-[9px] font-semibold ${
+                                className={`inline-flex items-center rounded-md px-1.5 py-0.2 text-xs font-semibold ${
                                   isReal
                                     ? "bg-emerald-500/10 text-emerald-700"
                                     : "bg-blue-500/10 text-blue-700"
@@ -571,7 +571,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                               </span>
                             </div>
                             <p className="font-semibold text-foreground text-sm mt-0.5">{p.name}</p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               Age: {p.age} · {p.sex}
                               {p.possible_valvular && (
                                 <span className="ml-1.5 inline-block font-semibold text-blue-600">
@@ -645,7 +645,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                         <Link
                           to="/"
                           search={{ p: p.patient_id }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition group-hover:shadow-sm"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition group-hover:shadow-sm"
                         >
                           Open CDSS <ArrowRight className="size-3" />
                         </Link>
