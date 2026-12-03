@@ -171,7 +171,7 @@ export function AlertOverridePage({ current, alert }: AlertOverridePageProps) {
             <div className="space-y-4 text-xs">
               {/* Alert context */}
               <div className="rounded-md border border-border bg-muted/40 p-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Triggered Alert
                 </span>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{alert.title}</p>
@@ -233,7 +233,7 @@ export function AlertOverridePage({ current, alert }: AlertOverridePageProps) {
               {/* Submission Controls */}
               <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
                 <Link to="/alerts" search={{ p: patient.patient_id }}>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="outline" size="sm" className="min-h-11 border-2 border-foreground/40 px-4">
                     Cancel
                   </Button>
                 </Link>
@@ -241,7 +241,7 @@ export function AlertOverridePage({ current, alert }: AlertOverridePageProps) {
                   onClick={submit}
                   size="sm"
                   disabled={!reasonCode || (reasonCode === "other" && !otherText.trim()) || saving}
-                  className="gap-1.5"
+                  className="min-h-11 px-4 gap-1.5"
                 >
                   {saving ? "Saving…" : "Confirm Override"}
                   <ArrowRight className="size-3.5" />
