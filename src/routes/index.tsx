@@ -20,5 +20,5 @@ export const Route = createFileRoute("/")({
 
 function PatientDashboardRoute() {
   const { current } = Route.useLoaderData();
-  return <AssessmentPage current={current} />;
+  return <AssessmentPage key={current.patient.patient_id} current={current} />;
 }
