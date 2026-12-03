@@ -14,13 +14,6 @@ import {
   Check,
 } from "lucide-react";
 
-/**
- * Score checks open as a panel docked on the right with no backdrop, so the dashboard stays
- * visible beside it for cross-checking. On phones it covers the screen.
- */
-const SIDE_PANEL =
-  "fixed inset-y-0 right-0 z-50 w-full overflow-y-auto border-l border-border bg-card shadow-2xl sm:w-[440px] animate-in slide-in-from-right motion-reduce:animate-none";
-
 interface Cha2VaModalProps {
   open: boolean;
   patient: Patient;
@@ -133,9 +126,9 @@ export function Cha2ds2VaConfirmationModal({
   ];
 
   return (
-    <div role="dialog" aria-modal="false" aria-label="Score check" className={SIDE_PANEL}>
+    <div>
       <div className="p-5">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between pr-10">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-5 text-[var(--clinical-alert)]" />
             <h2 className="text-base font-bold text-foreground">
@@ -360,9 +353,9 @@ export function HasBledConfirmationModal({
   ];
 
   return (
-    <div role="dialog" aria-modal="false" aria-label="Score check" className={SIDE_PANEL}>
+    <div>
       <div className="p-5">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between pr-10">
           <div className="flex items-center gap-2">
             <Heart className="size-5 text-[var(--clinical-warn)]" />
             <h2 className="text-base font-bold text-foreground">
