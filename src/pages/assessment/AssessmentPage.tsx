@@ -16,6 +16,7 @@ import {
 } from "@/pages/assessment/components/ScoreEvidenceModal";
 import { MissingDataCard } from "@/pages/assessment/components/MissingDataCard";
 import { ClinicGateBanner } from "@/pages/assessment/components/ClinicGateBanner";
+import { DecisionStrip } from "@/pages/assessment/components/DecisionStrip";
 import {
   RateControlCard,
   ValveConfirmationCard,
@@ -187,6 +188,10 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
     (manualScoreModal === "hasbled" ||
       (ran && (draft.chaConfirmed ?? null) === true && (draft.hasBledConfirmed ?? null) === null));
   const scorePanelOpen = chaPanelOpen || hasBledPanelOpen;
+  const openScorePanel = (which: "cha" | "hasbled") => {
+    setPanelDismissed(false);
+    setManualScoreModal(which);
+  };
   const panelLabel = countLabel(livecdss.alerts.length, livecdss.reminders.length);
 
   const scorePanel = (
@@ -335,6 +340,15 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   </div>
                 </div>
               </div>
+
+              <DecisionStrip
+                cdss={livecdss}
+                onOpenScore={openScorePanel}
+                onReviewAlerts={() =>
+                  navigate({ to: "/alerts", search: { p: patient.patient_id } })
+                }
+                reviewDisabled={dirty || incompleteCha}
+              />
 
               {patient.data_notes && patient.data_notes.length > 0 && (
                 <div
@@ -633,20 +647,14 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         patient={patient}
                         draft={draft}
                         setField={setField}
-                        onOpenModal={() => {
-                          setPanelDismissed(false);
-                          setManualScoreModal("cha");
-                        }}
+                        onOpenModal={() => openScorePanel("cha")}
                       />
 
                       <HasBledCalculator
                         patient={patient}
                         draft={draft}
                         setField={setField}
-                        onOpenModal={() => {
-                          setPanelDismissed(false);
-                          setManualScoreModal("hasbled");
-                        }}
+                        onOpenModal={() => openScorePanel("hasbled")}
                       />
 
                       <MissingDataCard reminders={livecdss.reminders} />
@@ -698,8 +706,8 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                   )}
                 </section>
 
-                {/* RIGHT: Combined Clinical Alert Panel */}
-                <aside className="space-y-3 @3xl:col-span-2 @6xl:col-span-1 @6xl:sticky @6xl:top-4 @6xl:self-start">
+                {/* RIGHT: Combined Clinical Alert Panel (top-20 clears the sticky decision strip) */}
+                <aside className="space-y-3 @3xl:col-span-2 @6xl:col-span-1 @6xl:sticky @6xl:top-20 @6xl:self-start">
                   <div className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
                     <div className="border-b border-border bg-muted/40 px-4 py-3">
                       <h2 className="text-sm font-bold text-foreground">
