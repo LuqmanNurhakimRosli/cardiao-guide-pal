@@ -3,19 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const TINY = /text-\[(?:8|9|10|10\.5|8\.5|11)(?:px)?\]/;
-// Files still to be migrated. Remove an entry when its task is done; list must end empty.
-const ALLOW: string[] = [
-  "src/pages/alerts/accept.tsx",
-  "src/pages/alerts/AlertsPage.tsx",
-  "src/pages/alerts/defer.tsx",
-  "src/pages/alerts/override.tsx",
-  "src/pages/analytics/AnalyticsPage.tsx",
-  "src/pages/audit/AuditPage.tsx",
-  "src/pages/patients/PatientsPage.tsx",
-  "src/pages/summary/SummaryPage.tsx",
-  "src/pages/timeline/TimelinePage.tsx",
-  "src/shared/components/layout/AppShell.tsx",
-];
+// Files exempt from the floor (none remain).
+const ALLOW: string[] = [];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
