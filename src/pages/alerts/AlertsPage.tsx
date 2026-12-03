@@ -170,15 +170,11 @@ export function AlertsPage({ current }: AlertsPageProps) {
               </span>
               <p className="text-base font-bold text-primary font-mono">
                 {chadsScore}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  ({vascThreshold})
-                </span>
+                <span className="text-xs font-normal text-muted-foreground">({vascThreshold})</span>
               </p>
             </div>
             <div className="rounded-lg bg-muted/30 p-2.5 border border-border/60">
-              <span className="text-muted-foreground text-xs uppercase font-bold">
-                HAS-BLED
-              </span>
+              <span className="text-muted-foreground text-xs uppercase font-bold">HAS-BLED</span>
               <p
                 className={`text-base font-bold font-mono ${Number(hasbledScore) >= 3 ? "text-rose-600" : "text-foreground"}`}
               >
@@ -306,9 +302,7 @@ export function AlertsPage({ current }: AlertsPageProps) {
                         <AlertTriangle className="size-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p
-                          className={`text-xs font-bold uppercase tracking-wider ${tone.text}`}
-                        >
+                        <p className={`text-xs font-bold uppercase tracking-wider ${tone.text}`}>
                           {tone.label}
                         </p>
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -517,6 +511,16 @@ export function AlertsPage({ current }: AlertsPageProps) {
                               />
                               <CheckCircle2 className="size-3.5" />
                               <span>Accept / Act Now</span>
+                              <span
+                                className={
+                                  pick === "accept"
+                                    ? "text-xs font-bold"
+                                    : "invisible text-xs font-bold"
+                                }
+                                aria-hidden="true"
+                              >
+                                ✓ Selected
+                              </span>
                             </label>
 
                             {/* Override */}
@@ -536,6 +540,16 @@ export function AlertsPage({ current }: AlertsPageProps) {
                               />
                               <AlertTriangle className="size-3.5" />
                               <span>Override Alert</span>
+                              <span
+                                className={
+                                  pick === "override"
+                                    ? "text-xs font-bold"
+                                    : "invisible text-xs font-bold"
+                                }
+                                aria-hidden="true"
+                              >
+                                ✓ Selected
+                              </span>
                             </label>
 
                             {/* Defer */}
@@ -555,6 +569,16 @@ export function AlertsPage({ current }: AlertsPageProps) {
                               />
                               <Clock className="size-3.5" />
                               <span>Defer / Review Later</span>
+                              <span
+                                className={
+                                  pick === "defer"
+                                    ? "text-xs font-bold"
+                                    : "invisible text-xs font-bold"
+                                }
+                                aria-hidden="true"
+                              >
+                                ✓ Selected
+                              </span>
                             </label>
                           </div>
                         </div>

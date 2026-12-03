@@ -232,6 +232,15 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
                     </span>
                   </div>
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                    {a.snapshot?.cha2ds2va != null && (
+                      <>
+                        <dt className="label-meta">Snapshot</dt>
+                        <dd className="font-mono">
+                          CHA₂DS₂-VASc: {a.snapshot.cha2ds2vasc ?? "—"} · CrCl:{" "}
+                          {a.snapshot.clcr ?? "—"} mL/min
+                        </dd>
+                      </>
+                    )}
                     <dt className="label-meta">Date</dt>
                     <dd className="font-mono">{new Date(a.timestamp).toLocaleString()}</dd>
                     <dt className="label-meta">Window</dt>
@@ -271,7 +280,12 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
               ))}
             </ul>
             <div className="hidden md:block overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-              <div className="max-h-[70dvh] overflow-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Audit records table"
+                className="max-h-[70dvh] overflow-auto"
+              >
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 z-10 bg-muted text-left border-b border-border font-semibold text-muted-foreground">
                     <tr>
@@ -286,10 +300,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {paged.map((a: AuditEntry) => (
-                      <tr
-                        key={a.id}
-                        className="min-h-11 align-top hover:bg-muted/30 transition-colors"
-                      >
+                      <tr key={a.id} className="align-top hover:bg-muted/30 transition-colors">
                         <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
                           {new Date(a.timestamp).toLocaleString()}
                         </td>

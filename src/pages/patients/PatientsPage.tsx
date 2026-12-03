@@ -528,7 +528,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
 
         {/* Desktop / Laptop Table View (Hidden on mobile) */}
         <div className="hidden md:block overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-          <div className="max-h-[70dvh] overflow-auto">
+          <div tabIndex={0} role="region" aria-label="Patients table" className="max-h-[70dvh] overflow-auto">
             <table className="w-full text-xs">
               <thead className="sticky top-0 z-10 border-b border-border bg-muted text-left font-semibold text-muted-foreground">
                 <tr>
@@ -549,7 +549,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                   return (
                     <tr
                       key={p.patient_id}
-                      className={`group min-h-11 transition-colors hover:bg-muted/40 ${
+                      className={`group transition-colors hover:bg-muted/40 ${
                         hasAlerts ? "bg-amber-500/[0.015]" : ""
                       }`}
                     >
