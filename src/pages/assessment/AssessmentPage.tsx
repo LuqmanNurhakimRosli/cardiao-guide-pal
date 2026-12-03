@@ -265,7 +265,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                           {patient.patient_id}
                         </span>
                         <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          className={`rounded-md px-2 py-0.5 text-xs font-bold ${
                             isReal
                               ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20"
                               : "bg-blue-500/10 text-blue-700 border border-blue-500/20"
@@ -274,7 +274,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                           {isReal ? "HASA UiTM" : "Benchmark Case"}
                         </span>
                         {(valve.mitralStenosis || valve.prostheticValve) && (
-                          <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-600 border border-blue-500/20">
+                          <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-xs font-bold text-blue-600 border border-blue-500/20">
                             {valveAnswer === "moderate_severe_ms" ||
                             valveAnswer === "mechanical_valve"
                               ? "Valvular AF (confirmed)"
@@ -368,7 +368,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                             {k.replace(/([A-Z])/g, " $1")}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${
                               v
                                 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                                 : "bg-muted text-muted-foreground border border-border/60"
@@ -390,14 +390,14 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         {patient.diagnoses.map((d: string) => (
                           <span
                             key={d}
-                            className="rounded-md bg-purple-500/10 border border-purple-500/20 px-2.5 py-1 font-mono text-[11px] font-semibold text-purple-700 dark:text-purple-300"
+                            className="rounded-md bg-purple-500/10 border border-purple-500/20 px-2.5 py-1 font-mono text-xs font-semibold text-purple-700 dark:text-purple-300"
                           >
                             {d}
                           </span>
                         ))}
                       </div>
                       <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-                        <p className="font-semibold text-foreground text-[11px] mb-0.5">
+                        <p className="font-semibold text-foreground text-xs mb-0.5">
                           Recorded Rhythm:
                         </p>
                         <p className="font-mono text-xs text-foreground/90 font-medium">
@@ -412,7 +412,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                       <p className="font-bold text-emerald-600 flex items-center gap-1.5">
                         <CheckCircle2 className="size-3.5" /> Session state persisted
                       </p>
-                      <p className="mt-0.5 text-[10px] text-muted-foreground font-mono">
+                      <p className="mt-0.5 text-xs text-muted-foreground font-mono">
                         Last saved: {new Date(inputs._lastSavedAt).toLocaleTimeString()}
                       </p>
                     </div>
@@ -432,7 +432,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                           {livecdss.clinic === "inr" ? "INR Clinic" : "Cardiology Clinic"}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted-foreground font-mono">
+                      <span className="text-xs text-muted-foreground font-mono">
                         rules v{CDSS_RULE_VERSION}
                       </span>
                     </div>
@@ -459,8 +459,10 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         return (
                           <Stat
                             key={i}
-                            label={i === 0 ? "BP Latest" : "BP Second"}
+                            label={i === 0 ? "BP (latest)" : "BP (second)"}
+                            title={i === 0 ? "BP Latest" : "BP Second"}
                             value={r?.value ?? "—"}
+                            unit={r?.value ? "mmHg" : undefined}
                             subLabel={r?.date ? `Measured: ${r.date}` : "No valid reading"}
                             flag={sys > 140}
                           />
@@ -468,7 +470,8 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                       })}
                       <Stat
                         label="Weight"
-                        value={patient.vitals.weight ? `${patient.vitals.weight} kg` : "—"}
+                        value={patient.vitals.weight ? `${patient.vitals.weight}` : "—"}
+                        unit={patient.vitals.weight ? "kg" : undefined}
                         subLabel="Actual weight · used for CrCl"
                         flag={patient.vitals.weight ? patient.vitals.weight <= 60 : false}
                       />
@@ -476,9 +479,10 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         label="Resting HR"
                         value={
                           patient.vitals.heart_rate != null
-                            ? `${patient.vitals.heart_rate} bpm`
+                            ? `${patient.vitals.heart_rate}`
                             : "—"
                         }
+                        unit={patient.vitals.heart_rate != null ? "bpm" : undefined}
                         subLabel={patient.vitals.heart_rate_date ?? "Not recorded"}
                         flag={
                           patient.vitals.heart_rate != null &&
@@ -498,9 +502,10 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         label="Creatinine"
                         value={
                           patient.labs.creatinine
-                            ? `${patient.labs.creatinine} ${patient.labs.creatinine_unit ?? "µmol/L"}`
+                            ? `${patient.labs.creatinine}`
                             : "—"
                         }
+                        unit={patient.labs.creatinine ? (patient.labs.creatinine_unit ?? "µmol/L") : undefined}
                         subLabel={
                           patient.labs.creatinine_record?.date
                             ? `Sample: ${patient.labs.creatinine_record.date}`
@@ -510,26 +515,28 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         flag={(patient.labs.creatinine ?? 0) >= 133}
                       />
                       <Stat
-                        label="CrCl (Cockcroft-Gault, mL/min) — used for DOAC dosing"
+                        label="CrCl"
                         value={
-                          livecdss.scores.clcr != null ? `${livecdss.scores.clcr} mL/min` : "—"
+                          livecdss.scores.clcr != null ? `${livecdss.scores.clcr}` : "—"
                         }
+                        unit={livecdss.scores.clcr != null ? "mL/min" : undefined}
                         subLabel={
                           livecdss.scores.clcr != null
-                            ? "Actual body weight"
+                            ? "Cockcroft-Gault · used for DOAC dosing"
                             : "Needs weight and creatinine"
                         }
                         badge="DOAC"
                         flag={(livecdss.scores.clcr ?? 100) < 50}
-                        title={CRCL_EGFR_TOOLTIP}
+                        title={`CrCl (Cockcroft-Gault, mL/min) — used for DOAC dosing. ${CRCL_EGFR_TOOLTIP}`}
                       />
                       <Stat
-                        label="eGFR (lab, mL/min/1.73 m²)"
+                        label="eGFR"
                         value={
                           patient.labs.egfr_record?.value != null
                             ? `${patient.labs.egfr_record.value}`
                             : "—"
                         }
+                        unit={patient.labs.egfr_record?.value != null ? "mL/min/1.73 m²" : undefined}
                         subLabel={
                           patient.labs.egfr_record?.date
                             ? `Reported: ${patient.labs.egfr_record.date}`
@@ -537,11 +544,12 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                         }
                         badge="Lab"
                         flag={(patient.labs.egfr_record?.value ?? 100) < 60}
-                        title={CRCL_EGFR_TOOLTIP}
+                        title={`eGFR (lab, mL/min/1.73 m²). ${CRCL_EGFR_TOOLTIP}`}
                       />
                       <Stat
                         label="HbA1c"
-                        value={patient.labs.hba1c ? `${patient.labs.hba1c}%` : "—"}
+                        value={patient.labs.hba1c ? `${patient.labs.hba1c}` : "—"}
+                        unit={patient.labs.hba1c ? "%" : undefined}
                         subLabel={
                           patient.labs.hba1c_record?.date
                             ? `Tested: ${patient.labs.hba1c_record.date}`
@@ -599,7 +607,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                             )}
                           </div>
                           {m.indication && (
-                            <span className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                               {m.indication}
                             </span>
                           )}
@@ -653,7 +661,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                                 : "✓ Saved & CDSS Recalculated!"}
                             </p>
                           </div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                          <p className="text-xs text-muted-foreground mt-0.5">
                             Recalculates guideline rules and writes snapshot to the audit log.
                           </p>
                         </div>
@@ -688,7 +696,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                       <h2 className="text-sm font-bold text-foreground">
                         AF CDSS Combined Clinical Alert Panel
                       </h2>
-                      <div className="flex items-center justify-between mt-1 text-[11px] text-muted-foreground font-mono">
+                      <div className="flex items-center justify-between mt-1 text-xs text-muted-foreground font-mono">
                         <span>{loading ? "⏳ Evaluating…" : `Source: ${source}`}</span>
                         {ran && (
                           <span className="font-semibold text-foreground" aria-label={panelLabel}>
@@ -743,7 +751,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
 
                       {ran && livecdss.alerts.length > 0 && (
                         <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-foreground/70 mb-2">
+                          <p className="text-xs font-bold text-foreground/70 mb-2">
                             Alerts ({livecdss.alerts.length})
                           </p>
                           <ul className="space-y-2">
@@ -755,14 +763,14 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                                   className={`rounded-lg border border-l-4 p-2.5 text-xs ${tone.card}`}
                                 >
                                   <p
-                                    className={`text-[9px] font-bold uppercase tracking-wider ${tone.text}`}
+                                    className={`text-xs font-bold ${tone.text}`}
                                   >
                                     {tone.label}
                                   </p>
                                   <p className="font-bold text-foreground leading-snug">
                                     {al.title}
                                   </p>
-                                  <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
                                     {al.detail}
                                   </p>
                                 </li>
@@ -774,7 +782,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
 
                       {ran && livecdss.reminders.length > 0 && (
                         <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-2">
+                          <p className="text-xs font-bold text-sky-700 dark:text-sky-300 mb-2">
                             Reminders ({livecdss.reminders.length})
                           </p>
                           <ul className="space-y-2">
@@ -853,8 +861,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3.5 shadow-2xs">
-      <h3 className="mb-2.5 flex items-center gap-2 text-xs font-bold text-foreground uppercase tracking-wider">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
         {icon}
         {title}
       </h3>
@@ -865,7 +873,7 @@ function Section({
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-1.5 text-xs first:pt-0 last:pb-0">
+    <div className="flex items-center justify-between py-2 text-sm first:pt-0 last:pb-0">
       <span className="capitalize text-muted-foreground">{k}</span>
       <span>{v}</span>
     </div>
@@ -875,6 +883,8 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 function Stat({
   label,
   value,
+  unit,
+  abnormal,
   flag,
   subLabel,
   badge,
@@ -882,47 +892,43 @@ function Stat({
 }: {
   label: string;
   value: React.ReactNode;
+  unit?: string;
+  abnormal?: "high" | "low";
   flag?: boolean;
   subLabel?: string;
   badge?: string;
   title?: string;
 }) {
+  const state = abnormal ?? (flag ? "high" : undefined);
   return (
     <div
       title={title}
-      className={`rounded-xl border p-3 shadow-2xs transition hover:border-primary/40 flex flex-col justify-between min-h-[105px] overflow-hidden ${
-        flag
-          ? "border-amber-500/40 bg-amber-500/5 ring-1 ring-amber-500/20"
-          : "border-border bg-card hover:bg-muted/10"
+      className={`flex min-h-[6.5rem] flex-col justify-between rounded-xl border p-3 ${
+        state ? "border-amber-600/50 bg-amber-50 dark:bg-amber-500/10" : "border-border bg-card"
       }`}
     >
-      <div className="space-y-1">
-        <div className="flex items-center justify-between gap-1 flex-wrap">
-          <span className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground leading-tight">
-            {label}
+      <div className="flex items-start justify-between gap-2">
+        <span className="label-meta">{label}</span>
+        {badge && (
+          <span className="rounded border border-primary/30 bg-primary/10 px-1.5 text-xs font-semibold text-primary">
+            {badge}
           </span>
-          {badge && (
-            <span className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[8.5px] font-bold text-primary shrink-0 border border-primary/20">
-              {badge}
-            </span>
-          )}
-        </div>
-        <div
-          className={`text-sm sm:text-base font-bold font-mono tracking-tight leading-snug pt-0.5 ${
-            flag ? "text-amber-700 dark:text-amber-300" : "text-foreground"
-          }`}
+        )}
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <span
+          className={`value-lg ${state ? "text-amber-900 dark:text-amber-200" : "text-foreground"}`}
         >
           {value}
-        </div>
+        </span>
+        {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
+        {state && (
+          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+            {state === "high" ? "▲ High" : "▼ Low"}
+          </span>
+        )}
       </div>
-      {subLabel && (
-        <div
-          className="mt-1.5 text-[10px] text-muted-foreground font-mono truncate"
-          title={subLabel}
-        >
-          {subLabel}
-        </div>
-      )}
+      {subLabel && <p className="text-xs leading-snug text-muted-foreground">{subLabel}</p>}
     </div>
   );
 }

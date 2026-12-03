@@ -10,7 +10,6 @@ const ALLOW: string[] = [
   "src/pages/alerts/defer.tsx",
   "src/pages/alerts/override.tsx",
   "src/pages/analytics/AnalyticsPage.tsx",
-  "src/pages/assessment/AssessmentPage.tsx",
   "src/pages/assessment/components/AfConfirmationModal.tsx",
   "src/pages/assessment/components/AfEvidenceCard.tsx",
   "src/pages/assessment/components/Cha2ds2VascHybrid.tsx",
