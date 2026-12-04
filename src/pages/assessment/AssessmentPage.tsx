@@ -6,6 +6,7 @@ import { logFieldChange, logScoreCalculation } from "@/shared/cdss/server.functi
 import { usePatientState, type ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
 import { AppShell } from "@/shared/components/layout/AppShell";
 import { SplitPane } from "@/shared/components/layout/SplitPane";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { HasBledCalculator } from "@/pages/assessment/components/HasBledCalculator";
 import { Cha2ds2VascHybrid } from "@/pages/assessment/components/Cha2ds2VascHybrid";
 import { AfEvidenceCard } from "@/pages/assessment/components/AfEvidenceCard";
@@ -181,13 +182,18 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
     .sort((a, b) => b.date.localeCompare(a.date));
   const { submit: submitAnswer, saving: savingAnswer } = useEncounterAnswer(patient.patient_id);
   // Score checks open in a side panel; the dashboard shifts left to stay visible beside it.
+  // Auto-open only in the docked layout; below 1280px the panel is a covering sheet and opens on request.
+  const docked = useMediaQuery("(min-width: 1280px)");
   const chaPanelOpen =
     !panelDismissed &&
-    (manualScoreModal === "cha" || (ran && (draft.chaConfirmed ?? null) === null));
+    (manualScoreModal === "cha" || (docked && ran && (draft.chaConfirmed ?? null) === null));
   const hasBledPanelOpen =
     !panelDismissed &&
     (manualScoreModal === "hasbled" ||
-      (ran && (draft.chaConfirmed ?? null) === true && (draft.hasBledConfirmed ?? null) === null));
+      (docked &&
+        ran &&
+        (draft.chaConfirmed ?? null) === true &&
+        (draft.hasBledConfirmed ?? null) === null));
   const scorePanelOpen = chaPanelOpen || hasBledPanelOpen;
   const openScorePanel = (which: "cha" | "hasbled") => {
     setPanelDismissed(false);

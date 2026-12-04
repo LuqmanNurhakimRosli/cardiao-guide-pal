@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
@@ -14,6 +14,34 @@ interface SplitPaneProps {
 export function SplitPane({ open, onOpenChange, panelTitle, panel, children }: SplitPaneProps) {
   const docked = useMediaQuery("(min-width: 1280px)");
   const phone = !useMediaQuery("(min-width: 768px)");
+  const asideRef = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  // Docked mode: a user-opened panel takes focus and gives it back on close.
+  // An auto-open on load has no focused opener (body), so focus is left alone.
+  useEffect(() => {
+    if (!docked) return;
+    if (open) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body) {
+        opener.current = active;
+        asideRef.current?.focus();
+      }
+      return;
+    }
+    if (opener.current?.isConnected) opener.current.focus();
+    opener.current = null;
+  }, [open, docked]);
+
+  // Esc closes the docked panel wherever focus is.
+  useEffect(() => {
+    if (!docked || !open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) onOpenChange(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [docked, open, onOpenChange]);
 
   if (docked) {
     return (
@@ -21,11 +49,10 @@ export function SplitPane({ open, onOpenChange, panelTitle, panel, children }: S
         <div className="min-w-0 flex-1 overflow-y-auto">{children}</div>
         {open && (
           <aside
+            ref={asideRef}
+            tabIndex={-1}
             aria-label={panelTitle}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") onOpenChange(false);
-            }}
-            className="relative w-[min(420px,34vw)] shrink-0 overflow-y-auto border-l border-border bg-card animate-in slide-in-from-right motion-reduce:animate-none"
+            className="relative w-[min(420px,34vw)] focus:outline-none shrink-0 overflow-y-auto border-l border-border bg-card animate-in slide-in-from-right motion-reduce:animate-none"
           >
             <button
               type="button"
