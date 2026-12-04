@@ -305,6 +305,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                aria-label="Search patients"
                 placeholder="Search by Patient Name, MRN (e.g. CTC0050673), or ID…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -324,6 +325,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
             <div className="flex items-center gap-1.5">
               <ArrowUpDown className="size-3.5 text-muted-foreground shrink-0" />
               <select
+                aria-label="Sort"
                 value={sortBy}
                 onChange={(e) => {
                   setSearch({ sort: e.target.value as SortOption });
@@ -342,6 +344,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
             <div className="flex items-center gap-1.5">
               <Pill className="size-3.5 text-muted-foreground shrink-0" />
               <select
+                aria-label="Anticoagulants"
                 value={drugFilter}
                 onChange={(e) => {
                   setSearch({ drug: e.target.value === "all" ? undefined : e.target.value });

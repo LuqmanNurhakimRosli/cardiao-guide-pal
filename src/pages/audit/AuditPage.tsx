@@ -152,6 +152,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground font-medium">Patient:</span>
             <select
+              aria-label="Patient"
               value={patientFilter}
               onChange={(e) => {
                 setPatientFilter(e.target.value);
@@ -171,6 +172,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground font-medium">Action:</span>
             <select
+              aria-label="Action"
               value={actionFilter}
               onChange={(e) => {
                 setActionFilter(e.target.value);
@@ -188,6 +190,7 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
           <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
+              aria-label="Search audit log"
               placeholder="Search alert, patient ID, reason…"
               value={searchQuery}
               onChange={(e) => {
