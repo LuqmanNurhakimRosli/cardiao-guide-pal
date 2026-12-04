@@ -37,17 +37,26 @@ export function SplitPane({ open, onOpenChange, panelTitle, panel, children }: S
   useEffect(() => {
     if (!docked || !open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) onOpenChange(false);
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      const t = e.target;
+      if (
+        t instanceof HTMLElement &&
+        (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))
+      )
+        return;
+      onOpenChange(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [docked, open, onOpenChange]);
 
-  if (docked) {
-    return (
-      <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-y-auto">{children}</div>
-        {open && (
+  // children stay in the same wrapper/position in every layout so they never remount
+  // when the media query resolves after first render; only the siblings change.
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className={docked ? "min-w-0 flex-1 overflow-y-auto" : "min-w-0 flex-1"}>{children}</div>
+      {docked ? (
+        open && (
           <aside
             ref={asideRef}
             tabIndex={-1}
@@ -64,28 +73,23 @@ export function SplitPane({ open, onOpenChange, panelTitle, panel, children }: S
             </button>
             {panel}
           </aside>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="min-w-0 flex-1">{children}</div>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side={phone ? "bottom" : "right"}
-          // sheet.tsx's right variant caps width with sm:max-w-sm; lift it so the 440px width applies.
-          className={
-            phone ? "h-[85dvh] rounded-t-2xl p-0" : "w-[min(440px,90vw)] p-0 sm:max-w-none"
-          }
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{panelTitle}</SheetTitle>
-          </SheetHeader>
-          <div className="h-full overflow-y-auto">{panel}</div>
-        </SheetContent>
-      </Sheet>
-    </>
+        )
+      ) : (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+          <SheetContent
+            side={phone ? "bottom" : "right"}
+            // sheet.tsx's right variant caps width with sm:max-w-sm; lift it so the 440px width applies.
+            className={
+              phone ? "h-[85dvh] rounded-t-2xl p-0" : "w-[min(440px,90vw)] p-0 sm:max-w-none"
+            }
+          >
+            <SheetHeader className="sr-only">
+              <SheetTitle>{panelTitle}</SheetTitle>
+            </SheetHeader>
+            <div className="h-full overflow-y-auto">{panel}</div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </div>
   );
 }
