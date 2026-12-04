@@ -7,7 +7,7 @@ P005 has no resting heart rate recorded. We set it to 130 bpm for the clinic dat
 
 ## What changes on screen
 
-**Vitals tile.** The "Resting HR" tile changes from "Not recorded" to "130 bpm" with a red "High" marker and the date.
+**Vitals tile.** The "Resting HR" tile changes from "Not recorded" to "130 bpm" with "▲ High" in amber text and the date.
 
 **Rate-control card.** It shows "Resting HR 130 bpm", "Rate-control drugs: None", and the target "<110 bpm".
 
@@ -18,6 +18,8 @@ P005 has no resting heart rate recorded. We set it to 130 bpm for the clinic dat
 - It is listed second, right after "Reduce rivaroxaban to 15 mg OD".
 
 **Reminder list.** The reminder "Resting heart rate not recorded" disappears. The reminders left are the OAC reminder, "No echocardiogram on record", and "Reevaluation and Reassessment".
+
+**Where "Reevaluation and Reassessment" appears.** The dashboard lists it as a reminder, while the /alerts review page lists it among the actionable alerts. At HR 130 on P005 that is 5 actionable alerts versus 2 reminders on the review page. Below 50 bpm on a rate-control drug, the bradycardia rule becomes an alert (not applicable to P005).
 
 **Alert count.** On the dashboard the panel goes from 3 alerts to 4 alerts. Reminders go from 4 to 3.
 
