@@ -103,19 +103,19 @@ function PanelFooter({
   children: ReactNode;
 }) {
   return (
-    <div className="sticky bottom-0 mt-auto flex items-center justify-between gap-2 border-t border-border bg-card/95 p-3 backdrop-blur">
+    <div className="sticky bottom-0 mt-auto flex flex-col-reverse gap-2 border-t border-border bg-card/95 p-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
       {onResetToEmr ? (
         <Button
           variant="ghost"
           onClick={onResetToEmr}
-          className="min-h-11 text-muted-foreground hover:text-foreground"
+          className="min-h-11 w-full text-muted-foreground hover:text-foreground sm:w-auto"
         >
           <RotateCcw className="mr-1.5 size-4" /> Reset to EMR
         </Button>
       ) : (
         <div />
       )}
-      <Button onClick={onConfirm} className="min-h-11 font-semibold shadow-xs">
+      <Button onClick={onConfirm} className="min-h-11 w-full font-semibold shadow-xs sm:w-auto">
         {children}
       </Button>
     </div>
