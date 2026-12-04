@@ -20,11 +20,27 @@ export function AfConfirmationModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
-      <div className="my-auto w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center"
+      // An answer is required: Esc must not dismiss this, nor close the side panel behind it.
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="af-confirm-title"
+        className="my-auto w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl"
+      >
         <div className="mb-3 flex items-center gap-2">
           <AlertTriangle className="size-5 text-[var(--clinical-warn)]" />
-          <h2 className="text-base font-bold">AF Evidence Detected</h2>
+          <h2 id="af-confirm-title" className="text-base font-bold">
+            AF Evidence Detected
+          </h2>
         </div>
         <p className="mb-3 text-sm text-muted-foreground">
           The system found evidence of Atrial Fibrillation from multiple EMR sources. Please confirm
@@ -42,10 +58,12 @@ export function AfConfirmationModal({
           Rejecting will terminate the CDSS workflow for this encounter.
         </p>
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onReject}>
+          <Button variant="outline" className="h-11 min-w-28" onClick={onReject}>
             Reject AF
           </Button>
-          <Button onClick={onConfirm}>Confirm AF</Button>
+          <Button autoFocus className="h-11 min-w-28" onClick={onConfirm}>
+            Confirm AF
+          </Button>
         </div>
       </div>
     </div>
