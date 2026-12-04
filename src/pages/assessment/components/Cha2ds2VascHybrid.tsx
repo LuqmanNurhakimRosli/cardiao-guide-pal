@@ -92,7 +92,7 @@ export function Cha2ds2VascHybrid({ patient, draft, setField, onOpenModal }: Pro
             <button
               type="button"
               onClick={onOpenModal}
-              className="rounded bg-muted/80 hover:bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground/80 transition-colors border border-border"
+              className="min-h-11 rounded bg-muted/80 hover:bg-muted px-1.5 py-0.5 text-xs md:min-h-0 font-medium text-foreground/80 transition-colors border border-border"
               title="View Evidence Popup"
             >
               🔍 View Evidence
@@ -294,7 +294,8 @@ function NumField({
           const n = Number(e.target.value);
           if (!Number.isNaN(n) && e.target.value !== "") onChange(n);
         }}
-        className="h-6 w-16 px-1 py-0 text-xs"
+        aria-label={label}
+        className="h-11 w-20 px-1 py-0 text-xs md:h-6 md:w-16"
       />
     </FieldChrome>
   );
@@ -313,7 +314,7 @@ function Pill({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
+      className={`min-h-11 min-w-11 rounded border px-2 py-0.5 text-xs font-medium transition-colors md:min-h-0 md:min-w-0 ${
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background hover:bg-muted"

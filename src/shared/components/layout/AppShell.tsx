@@ -61,7 +61,7 @@ export function AppShell({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
             aria-label="Open Navigation Menu"
           >
             <Menu className="size-5" />
@@ -80,7 +80,7 @@ export function AppShell({
         {selectedId ? (
           <Link
             to="/patients"
-            className="flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary"
+            className="flex min-h-11 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary"
           >
             <User className="size-3" />
             <span className="max-w-[100px] truncate">{selectedName || selectedId}</span>
@@ -89,7 +89,7 @@ export function AppShell({
         ) : (
           <Link
             to="/patients"
-            className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-xs"
+            className="flex min-h-11 items-center rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-xs"
           >
             Select Patient
           </Link>
@@ -119,7 +119,7 @@ export function AppShell({
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
                 aria-label="Close menu"
               >
                 <X className="size-5" />
@@ -412,7 +412,7 @@ export function AppShell({
               key={item.to}
               to={item.to}
               search={search}
-              className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
+              className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-3 py-1 text-xs font-medium transition ${
                 active ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
               }`}
             >
