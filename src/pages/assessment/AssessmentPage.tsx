@@ -195,7 +195,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
   const validBp = (patient.vitals.bp_readings ?? [])
     .filter((r) => parseBP(r.value))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const { submit, saving: savingAnswer } = useEncounterAnswer(patient.patient_id);
+  const { submit, saving: savingAnswer, error: answerError } = useEncounterAnswer(patient.patient_id);
   const submitAnswer: typeof submit = async (a) => {
     const saved = await submit(a);
     if (saved && a.question === "af_confirmed") {
@@ -894,6 +894,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
           <AfConfirmationModal
             open={livecdss.status === "awaiting_confirmation" && !savingAnswer}
             evidence={livecdss.afEvidence}
+            error={answerError}
             onConfirm={() => submitAnswer({ question: "af_confirmed", answer: true })}
             onReject={() => submitAnswer({ question: "af_confirmed", answer: false })}
           />
