@@ -2,6 +2,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
+import {
+  hasAnsweredThisVisit,
+  markAnsweredThisVisit,
+  needsVisitConfirmation,
+} from "@/pages/assessment/visitConfirmation";
 import { logFieldChange, logScoreCalculation } from "@/shared/cdss/server.functions";
 import { usePatientState, type ClinicianInputs } from "@/pages/assessment/hooks/usePatientState";
 import { AppShell } from "@/shared/components/layout/AppShell";
@@ -24,7 +29,7 @@ import {
 } from "@/pages/assessment/components/EncounterQuestions";
 import { useEncounterAnswer } from "@/pages/assessment/hooks/useEncounterAnswer";
 import { nextRequiredStep, SCORE_FIRST_LABEL } from "@/pages/alerts/reviewGate";
-import { AWAITING_CONFIRMATION_REASON, NOT_RUN_CLINIC_REASON } from "@/shared/cdss/engine";
+import { AWAITING_CONFIRMATION_REASON, NOT_RUN_CLINIC_REASON, evaluate } from "@/shared/cdss/engine";
 import { DRUGS, valveFlags } from "@/shared/cdss/afcare-rules";
 import { parseBP } from "@/shared/cdss/rules/bloodPressure";
 import { CDSS_RULE_VERSION, CLINICAL_RULES } from "@/shared/cdss/ruleManifest";
@@ -96,6 +101,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
     reset,
     saveAndRecalculate,
     draftCdss,
+    draftPatient,
     cdss,
     loading,
     error,
@@ -162,7 +168,16 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
     return checks.some((v) => v === undefined || v === null);
   }, [draft, patient.comorbidities]);
 
-  const livecdss = draftCdss;
+  // AF is asked again on every profile open: until answered this visit, show the unconfirmed state.
+  const [answeredThisVisit, setAnsweredThisVisit] = useState(() =>
+    hasAnsweredThisVisit(patient.patient_id),
+  );
+  const awaitingVisit = needsVisitConfirmation(draftCdss, answeredThisVisit);
+  const unconfirmedCdss = useMemo(
+    () => (awaitingVisit ? evaluate(draftPatient, { afConfirmed: null }) : null),
+    [awaitingVisit, draftPatient],
+  );
+  const livecdss = unconfirmedCdss ?? draftCdss;
   const isReal = (patient as any).cohort === "hospital" || patient.patient_id.startsWith("REAL-");
   // U-01: findings and scores exist only once the CDSS has run for a confirmed AF encounter.
   const ran = livecdss.status === "complete";
@@ -180,7 +195,15 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
   const validBp = (patient.vitals.bp_readings ?? [])
     .filter((r) => parseBP(r.value))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const { submit: submitAnswer, saving: savingAnswer } = useEncounterAnswer(patient.patient_id);
+  const { submit, saving: savingAnswer } = useEncounterAnswer(patient.patient_id);
+  const submitAnswer: typeof submit = async (a) => {
+    const saved = await submit(a);
+    if (saved && a.question === "af_confirmed") {
+      markAnsweredThisVisit(patient.patient_id);
+      setAnsweredThisVisit(true);
+    }
+    return saved;
+  };
   // Score checks open in a side panel; the dashboard shifts left to stay visible beside it.
   // Auto-open only in the docked layout; below 1280px the panel is a covering sheet and opens on request.
   const docked = useMediaQuery("(min-width: 1280px)");

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/shared/components/layout/AppShell";
+import { resetVisitConfirmations } from "@/pages/assessment/visitConfirmation";
 import {
   Search,
   AlertTriangle,
@@ -38,6 +39,8 @@ interface PatientsPageProps {
 }
 
 export function PatientsPage({ directory, search }: PatientsPageProps) {
+  // A new visit starts here: the next profile opened asks for AF confirmation again.
+  useEffect(() => resetVisitConfirmations(), []);
   const navigate = useNavigate({ from: "/patients" });
   const cohortFilter = search.cohort ?? "benchmark";
   const clinicalFilter = search.clinical ?? "all";

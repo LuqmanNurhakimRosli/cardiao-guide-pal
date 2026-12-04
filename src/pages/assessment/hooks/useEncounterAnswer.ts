@@ -16,14 +16,16 @@ export function useEncounterAnswer(patientId: string) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(a: Answer) {
+  async function submit(a: Answer): Promise<boolean> {
     setSaving(true);
     setError(null);
     try {
       await save({ data: { patient_id: patientId, ...a } });
       await router.invalidate();
+      return true;
     } catch {
       setError("Could not save the answer. Check your connection and try again.");
+      return false;
     } finally {
       setSaving(false);
     }
