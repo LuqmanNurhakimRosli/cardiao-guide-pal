@@ -6,11 +6,26 @@
 import { CLINICAL_RULES } from "@/shared/cdss/ruleManifest";
 import type { CdssResult } from "@/shared/cdss/types";
 
+export type StripKind =
+  | "af-confirmed"
+  | "af-awaiting"
+  | "af-rejected"
+  | "af-none"
+  | "af-not-run"
+  | "oac-recommended"
+  | "oac-consider"
+  | "oac-not-indicated"
+  | "oac-valvular"
+  | "oac-pending"
+  | "oac-none"
+  | "bleed-high"
+  | "bleed-standard";
+
 export type StripTone = "ok" | "warn" | "alert" | "muted";
 
 export interface StripState {
   /** Stable key the component maps to an icon. */
-  kind: string;
+  kind: StripKind;
   word: string;
   tone: StripTone;
 }

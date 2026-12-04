@@ -18,9 +18,9 @@ import {
 import { countLabel } from "@/shared/cdss/alertTone";
 import { SCORE_FIRST_LABEL } from "@/pages/alerts/reviewGate";
 import type { CdssResult } from "@/shared/cdss/types";
-import { summarizeDecision, type StripState, type StripTone } from "./decisionSummary";
+import { summarizeDecision, type StripKind, type StripState, type StripTone } from "./decisionSummary";
 
-const ICONS: Record<string, LucideIcon> = {
+const ICONS: Record<StripKind, LucideIcon> = {
   "af-confirmed": CheckCircle2,
   "af-awaiting": CircleHelp,
   "af-rejected": XCircle,
