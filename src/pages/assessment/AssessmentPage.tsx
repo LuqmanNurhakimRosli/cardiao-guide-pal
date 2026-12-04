@@ -914,7 +914,6 @@ function Stat({
   value,
   unit,
   abnormal,
-  flag,
   subLabel,
   badge,
   title,
@@ -923,12 +922,11 @@ function Stat({
   value: React.ReactNode;
   unit?: string;
   abnormal?: "high" | "low" | "check";
-  flag?: boolean;
   subLabel?: string;
   badge?: string;
   title?: string;
 }) {
-  const state = abnormal ?? (flag ? "check" : undefined);
+  const state = abnormal;
   return (
     <div
       title={title}
@@ -953,7 +951,8 @@ function Stat({
         {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
         {state && (
           <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-            {state === "high" ? "▲ High" : state === "low" ? "▼ Low" : "⚠ Check"}
+            <span aria-hidden="true">{state === "high" ? "▲" : state === "low" ? "▼" : "⚠"}</span>{" "}
+            {state === "high" ? "High" : state === "low" ? "Low" : "Check"}
           </span>
         )}
       </div>
