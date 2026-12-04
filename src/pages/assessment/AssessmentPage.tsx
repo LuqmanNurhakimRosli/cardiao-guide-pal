@@ -318,7 +318,7 @@ export function AssessmentPage({ current }: AssessmentPageProps) {
                               : "bg-blue-500/10 text-blue-700 border border-blue-500/20"
                           }`}
                         >
-                          {isReal ? "HASA UiTM" : "Benchmark Case"}
+                          {isReal ? "HASA UiTM" : (patient.scenario_label ?? "Benchmark Case")}
                         </span>
                         {(valve.mitralStenosis || valve.prostheticValve) && (
                           <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-xs font-bold text-blue-600 border border-blue-500/20">
