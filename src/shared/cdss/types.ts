@@ -26,6 +26,8 @@ export interface Encounter {
 export interface Patient {
   patient_id: string;
   mrn?: string;
+  /** Set on fictional scenario patients that are not part of the spec's 10-case table. */
+  scenario_label?: string;
   name: string;
   age: number;
   dob?: string;

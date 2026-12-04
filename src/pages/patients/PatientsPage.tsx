@@ -191,7 +191,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
               title="Reset view back to benchmark test cases"
             >
               <RotateCcw className="size-3.5" />
-              Reset Benchmark (12)
+              Reset Benchmark ({cohortCounts.benchmark})
             </button>
           </div>
         </div>
@@ -463,7 +463,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                             : "bg-blue-500/10 text-blue-600"
                         }`}
                       >
-                        {isReal ? "HASA" : "Benchmark"}
+                        {isReal ? "HASA" : (p.scenario_label ?? "Benchmark")}
                       </span>
                     </div>
                     <h3 className="mt-0.5 text-sm font-bold text-foreground">{p.name}</h3>
@@ -573,7 +573,7 @@ export function PatientsPage({ directory, search }: PatientsPageProps) {
                                     : "bg-blue-500/10 text-blue-700"
                                 }`}
                               >
-                                {isReal ? "HASA" : "Benchmark"}
+                                {isReal ? "HASA" : (p.scenario_label ?? "Benchmark")}
                               </span>
                             </div>
                             <p className="font-semibold text-foreground text-sm mt-0.5">{p.name}</p>

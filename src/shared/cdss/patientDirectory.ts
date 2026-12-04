@@ -43,6 +43,8 @@ export interface PatientRow {
   sex: string;
   clinic_location: string;
   cohort: "benchmark" | "hospital";
+  /** Scenario tag (fictional what-if patient, not a spec case). */
+  scenario_label?: string;
   af_status: string;
   /** Clinician answer for this encounter; null = not yet confirmed. */
   af_confirmed: boolean | null;

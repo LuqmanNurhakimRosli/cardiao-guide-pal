@@ -1012,5 +1012,302 @@
       "stroke": false,
       "vascular": false
     }
+  },
+  {
+    "patient_id": "P013",
+    "mrn": "MRN-90001",
+    "name": "Scenario 13 - Dabigatran + Verapamil",
+    "dob": "1956-03-10",
+    "age": 70,
+    "sex": "male",
+    "ethnicity": "Malay",
+    "nationality": "Malaysian",
+    "clinic_location": "Cardiology Clinic",
+    "encounter": {
+      "visit_id": "VIS-2026-013",
+      "clinic_date": "2026-08-26",
+      "clinician_id": "DR-CAR-01",
+      "encounter_type": "Outpatient Clinic",
+      "appointment_date": "2026-08-26",
+      "patient_record_opened": true
+    },
+    "diagnoses": [
+      "I48.0",
+      "I10"
+    ],
+    "ecg_results": [
+      "AF"
+    ],
+    "medications": [
+      {
+        "name": "Dabigatran",
+        "indication": "AF",
+        "dose": "150 mg BD",
+        "start_date": "2025-06-01"
+      },
+      {
+        "name": "Verapamil",
+        "indication": "AF rate control",
+        "dose": "80 mg TDS",
+        "start_date": "2025-06-01"
+      }
+    ],
+    "vitals": {
+      "bp_latest": "128/78",
+      "bp_second": "126/76",
+      "weight": 75,
+      "bp_readings": [
+        {
+          "value": "128/78",
+          "date": "2026-08-26"
+        },
+        {
+          "value": "126/76",
+          "date": "2026-08-26"
+        }
+      ],
+      "weight_record": {
+        "value": 75,
+        "date": "2026-08-26"
+      },
+      "heart_rate": 130,
+      "heart_rate_date": "2026-08-26"
+    },
+    "labs": {
+      "creatinine": 100,
+      "creatinine_unit": "umol/L",
+      "hba1c": 5.8,
+      "creatinine_record": {
+        "value": 100,
+        "unit": "umol/L",
+        "date": "2026-08-20"
+      },
+      "hba1c_record": {
+        "value": 5.8,
+        "date": "2026-08-20"
+      },
+      "inr_history": [],
+      "inr_results": [],
+      "egfr": 70,
+      "egfr_record": {
+        "value": 70,
+        "unit": "mL/min/1.73mÂ²",
+        "date": "2026-08-20"
+      }
+    },
+    "comorbidities": {
+      "chf": false,
+      "hypertension": true,
+      "diabetes": false,
+      "stroke": false,
+      "vascular": false
+    },
+    "clinician_plan": {
+      "doctor_plan": "Scenario case: resting HR 130 on verapamil 80 mg TDS.",
+      "medication_plan": "",
+      "monitoring_plan": "",
+      "next_appointment_date": "2026-11-26"
+    },
+    "scenario_label": "Scenario Case"
+  },
+  {
+    "patient_id": "P014",
+    "mrn": "MRN-90002",
+    "name": "Scenario 14 - Apixaban + Verapamil",
+    "dob": "1961-05-02",
+    "age": 65,
+    "sex": "male",
+    "ethnicity": "Malay",
+    "nationality": "Malaysian",
+    "clinic_location": "Cardiology Clinic",
+    "encounter": {
+      "visit_id": "VIS-2026-014",
+      "clinic_date": "2026-08-26",
+      "clinician_id": "DR-CAR-01",
+      "encounter_type": "Outpatient Clinic",
+      "appointment_date": "2026-08-26",
+      "patient_record_opened": true
+    },
+    "diagnoses": [
+      "I48.0",
+      "I10"
+    ],
+    "ecg_results": [
+      "AF"
+    ],
+    "medications": [
+      {
+        "name": "Apixaban",
+        "indication": "AF",
+        "dose": "5 mg BD",
+        "start_date": "2025-06-01"
+      },
+      {
+        "name": "Verapamil",
+        "indication": "AF rate control",
+        "dose": "80 mg TDS",
+        "start_date": "2025-06-01"
+      }
+    ],
+    "vitals": {
+      "bp_latest": "128/78",
+      "bp_second": "126/76",
+      "weight": 80,
+      "bp_readings": [
+        {
+          "value": "128/78",
+          "date": "2026-08-26"
+        },
+        {
+          "value": "126/76",
+          "date": "2026-08-26"
+        }
+      ],
+      "weight_record": {
+        "value": 80,
+        "date": "2026-08-26"
+      },
+      "heart_rate": 130,
+      "heart_rate_date": "2026-08-26"
+    },
+    "labs": {
+      "creatinine": 90,
+      "creatinine_unit": "umol/L",
+      "hba1c": 5.8,
+      "creatinine_record": {
+        "value": 90,
+        "unit": "umol/L",
+        "date": "2026-08-20"
+      },
+      "hba1c_record": {
+        "value": 5.8,
+        "date": "2026-08-20"
+      },
+      "inr_history": [],
+      "inr_results": [],
+      "egfr": 80,
+      "egfr_record": {
+        "value": 80,
+        "unit": "mL/min/1.73mÂ²",
+        "date": "2026-08-20"
+      }
+    },
+    "comorbidities": {
+      "chf": false,
+      "hypertension": true,
+      "diabetes": false,
+      "stroke": false,
+      "vascular": false
+    },
+    "clinician_plan": {
+      "doctor_plan": "Scenario case: resting HR 130 on verapamil 80 mg TDS.",
+      "medication_plan": "",
+      "monitoring_plan": "",
+      "next_appointment_date": "2026-11-26"
+    },
+    "scenario_label": "Scenario Case"
+  },
+  {
+    "patient_id": "P015",
+    "mrn": "MRN-90003",
+    "name": "Scenario 15 - Warfarin + Bisoprolol + Verapamil",
+    "dob": "1958-09-21",
+    "age": 68,
+    "sex": "male",
+    "ethnicity": "Malay",
+    "nationality": "Malaysian",
+    "clinic_location": "Cardiology Clinic",
+    "encounter": {
+      "visit_id": "VIS-2026-015",
+      "clinic_date": "2026-08-26",
+      "clinician_id": "DR-CAR-01",
+      "encounter_type": "Outpatient Clinic",
+      "appointment_date": "2026-08-26",
+      "patient_record_opened": true
+    },
+    "diagnoses": [
+      "I48.0",
+      "I10"
+    ],
+    "ecg_results": [
+      "AF"
+    ],
+    "medications": [
+      {
+        "name": "Warfarin",
+        "indication": "AF",
+        "dose": "3 mg OD",
+        "start_date": "2025-06-01"
+      },
+      {
+        "name": "Bisoprolol",
+        "indication": "AF rate control",
+        "dose": "5 mg OD",
+        "start_date": "2025-06-01"
+      },
+      {
+        "name": "Verapamil",
+        "indication": "AF rate control",
+        "dose": "80 mg TDS",
+        "start_date": "2025-06-01"
+      }
+    ],
+    "vitals": {
+      "bp_latest": "128/78",
+      "bp_second": "126/76",
+      "weight": 78,
+      "bp_readings": [
+        {
+          "value": "128/78",
+          "date": "2026-08-26"
+        },
+        {
+          "value": "126/76",
+          "date": "2026-08-26"
+        }
+      ],
+      "weight_record": {
+        "value": 78,
+        "date": "2026-08-26"
+      },
+      "heart_rate": 130,
+      "heart_rate_date": "2026-08-26"
+    },
+    "labs": {
+      "creatinine": 95,
+      "creatinine_unit": "umol/L",
+      "hba1c": 5.8,
+      "creatinine_record": {
+        "value": 95,
+        "unit": "umol/L",
+        "date": "2026-08-20"
+      },
+      "hba1c_record": {
+        "value": 5.8,
+        "date": "2026-08-20"
+      },
+      "inr_history": [],
+      "inr_results": [],
+      "egfr": 75,
+      "egfr_record": {
+        "value": 75,
+        "unit": "mL/min/1.73mÂ²",
+        "date": "2026-08-20"
+      }
+    },
+    "comorbidities": {
+      "chf": false,
+      "hypertension": true,
+      "diabetes": false,
+      "stroke": false,
+      "vascular": false
+    },
+    "clinician_plan": {
+      "doctor_plan": "Scenario case: resting HR 130 on verapamil 80 mg TDS.",
+      "medication_plan": "",
+      "monitoring_plan": "",
+      "next_appointment_date": "2026-11-26"
+    },
+    "scenario_label": "Scenario Case"
   }
 ]

@@ -57,6 +57,7 @@ function toPatientRow(p: Patient): PatientRow {
     sex: p.sex,
     clinic_location: p.clinic_location,
     cohort: cohortOf(p),
+    scenario_label: p.scenario_label,
     af_status,
     af_confirmed: confirmed ?? null,
     cha2ds2vasc_score: cdss.scores.cha2ds2vasc?.total,
