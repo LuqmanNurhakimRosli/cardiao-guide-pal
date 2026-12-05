@@ -52,17 +52,17 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
 
   // Export: CSV text comes from the tested pure builder (auditCsv.ts); this only triggers the download.
   const exportCSV = () => {
-    const csvContent = "data:text/csv;charset=utf-8," + buildAuditCsv(filtered);
-    const encodedUri = encodeURI(csvContent);
+    // Blob + object URL (not a data: URI): encodeURI leaves "#" unescaped, which truncated the file
+    // whenever a note contained one. The URL is revoked right after the click to free memory.
+    const blob = new Blob([buildAuditCsv(filtered)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `cdss_audit_dataset_${new Date().toISOString().slice(0, 10)}.csv`,
-    );
+    link.href = url;
+    link.download = `cdss_audit_dataset_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (

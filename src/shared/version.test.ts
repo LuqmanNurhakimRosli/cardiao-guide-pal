@@ -30,7 +30,7 @@ describe("version module", () => {
     expect(resolveBuildDate("yesterday")).toBe("unknown");
   });
 
-  it("exports usable constants at import time (vitest has no vite define)", () => {
+  it("exports usable constants at import time (vitest does not apply vite.config define unless configured, so values fall back)", () => {
     expect(typeof APP_VERSION).toBe("string");
     expect(typeof BUILD_SHA).toBe("string");
     expect(typeof BUILD_DATE).toBe("string");

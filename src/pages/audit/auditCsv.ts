@@ -38,9 +38,20 @@ export const AUDIT_CSV_HEADERS = [
   "rules_version",
 ] as const;
 
-/** Quotes one cell and doubles embedded quotes (RFC 4180); null/undefined become empty. */
-function cell(v: unknown): string {
-  return `"${String(v ?? "").replace(/"/g, '""')}"`;
+/** First characters spreadsheets treat as the start of a formula (OWASP CSV injection list). */
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+/**
+ * Quotes one cell safely for Excel/Sheets.
+ * Why: audit text (override notes, reasons) is free text typed by clinicians, so a value such as
+ * "=HYPERLINK(...)" would run as a formula when the researcher opens the file. Prefixing a single
+ * quote makes it literal text. Done before quote-doubling (RFC 4180). Only the listed first
+ * characters are touched, so versions ("2.5.0") and ISO dates stay readable.
+ */
+export function cell(v: unknown): string {
+  let t = String(v ?? "");
+  if (FORMULA_START.test(t)) t = `'${t}`;
+  return `"${t.replace(/"/g, '""')}"`;
 }
 
 /**

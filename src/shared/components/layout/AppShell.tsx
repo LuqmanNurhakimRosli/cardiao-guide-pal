@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { formatVersionLabel } from "@/shared/version";
+import { formatAppLabel, formatVersionLabel } from "@/shared/version";
 import {
   Heart,
   LayoutDashboard,
@@ -75,7 +75,7 @@ export function AppShell({
               <p className="text-xs font-bold leading-tight">My HEART:AFCArE</p>
               {/* Phone header: app version only (rules version lives in the sidebar/drawer) so the title block stays on two lines. */}
               <p className="text-xs text-muted-foreground font-mono whitespace-nowrap">
-                {formatVersionLabel().split(" · ")[0]}
+                {formatAppLabel()}
               </p>
             </div>
           </div>

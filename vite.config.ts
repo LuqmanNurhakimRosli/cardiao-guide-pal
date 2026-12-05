@@ -23,10 +23,13 @@ function readAppVersion(): string {
 /** Short commit sha; "unknown" when git is missing or the checkout has no metadata (CI shallow/zip builds). */
 function readCommitSha(): string {
   try {
-    return execSync("git rev-parse --short HEAD", {
-      stdio: ["ignore", "pipe", "ignore"],
-      encoding: "utf8",
-    }).trim() || "unknown";
+    return (
+      execSync("git rev-parse --short HEAD", {
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5000, // never let a hung git stall the build
+        encoding: "utf8",
+      }).trim() || "unknown"
+    );
   } catch {
     return "unknown";
   }

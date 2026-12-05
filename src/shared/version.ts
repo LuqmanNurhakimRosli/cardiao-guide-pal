@@ -1,7 +1,7 @@
 /**
  * Single source of truth for "which release is this?" (task 19).
- * Consumers: AppShell (sidebar/header label), AuditPage (About line + CSV export),
- * store.server.ts (stamps new audit events), AssessmentPage/AnalyticsPage (rules label).
+ * Consumers: AppShell (sidebar/header label), AuditPage (About line), AnalyticsPage (rules label),
+ * store.server.ts (stamps new audit events).
  *
  * Why: testers and the researcher must be able to say which build they used, and every audit
  * row must be traceable to an app release + rule set. Values are injected at build time by
@@ -69,6 +69,11 @@ export const RULES_VERSION = CDSS_RULE_VERSION;
 export function formatVersionLabel(app = APP_VERSION, rules = RULES_VERSION): string {
   const appPart = isSemver(app) ? `v${app}` : app;
   return `${appPart} · rules ${rules}`;
+}
+
+/** Short label for narrow headers, e.g. "v2.5.0" (rules version omitted). */
+export function formatAppLabel(app = APP_VERSION): string {
+  return isSemver(app) ? `v${app}` : app;
 }
 
 /** Provenance stamp written into audit snapshot JSON (no DB migration needed). */
