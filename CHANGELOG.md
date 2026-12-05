@@ -14,15 +14,15 @@ sidebar next to the clinical rules version (`src/shared/cdss/ruleManifest.ts`). 
 
 ## 2.3.0 - 2026-12-04
 - Researcher feedback fixes F1, F3, F4, F5: no "continue" advice for a contraindicated OAC,
-  CHA2DS2-VASc then HAS-BLED required before action review, faster and larger score panel,
-  app shell stays visible while pages load.
+  CHA2DS2-VASc then HAS-BLED required before action review, app shell stays visible while pages load.
 
 ## 2.2.0 - 2026-12-03 to 2026-12-04
+- Faster, larger score panel.
 - Doctor-focused responsive UI: split-pane score panel, collapsible sidebar rail, sticky decision strip,
   readable lab and vital tiles, 12 px text floor and 44 px touch targets, audit records as cards on phones.
 
 ## 2.1.0 - 2026-12-03
-- Login system removed.
+- Login system removed (sign-in and clinician-role requirement from 2.0.0 no longer apply).
 - Score checks shown in a side panel beside the dashboard.
 - Public Supabase settings baked into the browser build.
 
@@ -32,8 +32,8 @@ sidebar next to the clinical rules version (`src/shared/cdss/ruleManifest.ts`). 
 
 ## 2.0.0 - 2026-12-01
 - AFCArE amendment v2: security hardening, corrected clinical rules, Supabase persistence,
-  clinician role required for CDSS access.
+  sign-in with a clinician role required for CDSS access (at the time; removed in 2.1.0).
 
-## 1.0 (prototype) - 2026-08-26 to 2026-09-04
+## 1.0 (prototype) - 2026-04-24 to 2026-09-04
 - First CDSS prototype: rules engine, EMR adapter, patient dashboard, alert accept/override/defer,
   audit log, patient directory with CSV export.
