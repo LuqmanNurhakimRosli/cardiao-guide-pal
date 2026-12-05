@@ -258,6 +258,9 @@ export interface AuditEntry {
     alert_evidence?: string[];
     recommendation?: string;
     clinician_plan?: Patient["clinician_plan"];
+    /** Release provenance stamped on new events (snapshot JSON, no migration). */
+    app_version?: string;
+    rules_version?: string;
   };
   /** Request ID that produced the alert being actioned. */
   request_id?: string;

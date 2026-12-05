@@ -14,6 +14,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { PatientSummary, AuditEntry } from "@/shared/cdss/types";
+import { buildAuditCsv } from "./auditCsv";
+import { APP_VERSION, BUILD_DATE, BUILD_SHA, RULES_VERSION } from "@/shared/version";
 import { ListPagination, PAGE_SIZES } from "@/shared/components/ListPagination";
 
 interface AuditPageProps {
@@ -48,64 +50,9 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
   const currentPage = Math.min(page, totalPages);
   const paged = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  // Export: CSV text comes from the tested pure builder (auditCsv.ts); this only triggers the download.
   const exportCSV = () => {
-    const headers = [
-      "ID",
-      "Timestamp",
-      "Patient_ID",
-      "MRN",
-      "Visit_ID",
-      "Clinician_ID",
-      "Clinician_Email",
-      "Alert_ID",
-      "Alert_Title",
-      "Action",
-      "Override_Reason_Code",
-      "Override_Reason",
-      "Override_Notes",
-      "Defer_Until",
-      "Med_Change_Drug",
-      "Med_Change_NewDose",
-      "CHA2DS2_VASc",
-      "CHA2DS2_VA",
-      "HAS_BLED",
-      "CrCl_mL_min",
-      "TTR_pct",
-      "Research_Window",
-      "Engine_Version",
-      "Rule_Version",
-    ];
-
-    const rows = filtered.map((a: AuditEntry) => [
-      `"${a.id}"`,
-      `"${a.timestamp}"`,
-      `"${a.patient_id}"`,
-      `"${a.mrn ?? ""}"`,
-      `"${a.visit_id ?? ""}"`,
-      `"${a.clinician_id ?? ""}"`,
-      `"${a.clinician_email ?? ""}"`,
-      `"${a.alert_id}"`,
-      `"${(a.alert_title || "").replace(/"/g, '""')}"`,
-      `"${a.action}"`,
-      `"${a.override_reason_code ?? ""}"`,
-      `"${(a.override_reason ?? "").replace(/"/g, '""')}"`,
-      `"${(a.override_notes ?? "").replace(/"/g, '""')}"`,
-      `"${a.defer_until ?? ""}"`,
-      `"${a.med_change?.name ?? ""}"`,
-      `"${a.med_change?.new_dose ?? ""}"`,
-      `"${a.snapshot?.cha2ds2vasc ?? ""}"`,
-      `"${a.snapshot?.cha2ds2va ?? ""}"`,
-      `"${a.snapshot?.hasbled ?? ""}"`,
-      `"${a.snapshot?.clcr ?? ""}"`,
-      `"${a.snapshot?.ttr ?? ""}"`,
-      `"${a.research_window ?? ""}"`,
-      `"${a.engine_version ?? ""}"`,
-      `"${a.rule_version ?? ""}"`,
-    ]);
-
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent = "data:text/csv;charset=utf-8," + buildAuditCsv(filtered);
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -131,6 +78,10 @@ export function AuditPage({ patients, audit, selectedId }: AuditPageProps) {
             <p className="mt-0.5 text-xs text-muted-foreground">
               Traceable, immutable record of CDSS evaluations, clinician decisions, and research
               snapshots.
+            </p>
+            {/* About line: lets a tester/researcher quote the exact build they used. */}
+            <p className="mt-1 text-xs font-mono text-muted-foreground" data-testid="about-build">
+              App v{APP_VERSION} · rules {RULES_VERSION} · build {BUILD_SHA} ({BUILD_DATE})
             </p>
           </div>
           <Button

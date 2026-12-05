@@ -8,6 +8,7 @@ import type { SessionUser } from "@/shared/db/serverDb.server";
 import type { AuditEntry, EncounterAnswers, Patient } from "./types";
 import { CDSS_ENGINE_VERSION } from "./config";
 import { CDSS_RULE_VERSION } from "./ruleManifest";
+import { versionStamp } from "@/shared/version";
 
 type Db = SupabaseClient<Database>;
 type AuditRow = Database["public"]["Tables"]["cdss_audit_events"]["Row"];
@@ -123,7 +124,8 @@ export async function insertAudit(
       notes: e.override_notes ?? null,
       defer_until: e.defer_until || null,
       medication_change: (e.med_change ?? null) as Json,
-      snapshot: (e.snapshot ?? {}) as Json,
+      // Stamp app + rules version into the snapshot so each row is traceable to a release.
+      snapshot: { ...(e.snapshot ?? {}), ...versionStamp() } as Json,
       request_id: e.request_id ?? null,
       index_alert_date: e.index_alert_date ?? null,
       research_window: e.research_window ?? null,
