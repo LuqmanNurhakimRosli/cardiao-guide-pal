@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RULES_VERSION } from "@/shared/version";
 import { AppShell } from "@/shared/components/layout/AppShell";
 import {
   BarChart3,
@@ -486,7 +487,7 @@ export function AnalyticsPage({ patients }: AnalyticsPageProps) {
               Clinical Phrasing & Adherence
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              Compliant with advisory language recommendations (GDMT 2026.08.26).
+              Compliant with advisory language recommendations (rules {RULES_VERSION}).
             </p>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between border-b border-border/50 py-1.5">

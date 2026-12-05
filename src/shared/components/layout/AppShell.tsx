@@ -1,4 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { formatVersionLabel } from "@/shared/version";
 import {
   Heart,
   LayoutDashboard,
@@ -72,7 +73,10 @@ export function AppShell({
             </div>
             <div>
               <p className="text-xs font-bold leading-tight">My HEART:AFCArE</p>
-              <p className="text-xs text-muted-foreground font-mono">v2026.08.26</p>
+              {/* Phone header: app version only (rules version lives in the sidebar/drawer) so the title block stays on two lines. */}
+              <p className="text-xs text-muted-foreground font-mono whitespace-nowrap">
+                {formatVersionLabel().split(" · ")[0]}
+              </p>
             </div>
           </div>
         </div>
@@ -115,6 +119,7 @@ export function AppShell({
                 <div>
                   <h2 className="text-sm font-bold">My HEART:AFCArE</h2>
                   <p className="text-xs text-muted-foreground">Clinical Decision Support</p>
+                  <p className="text-xs font-mono text-muted-foreground">{formatVersionLabel()}</p>
                 </div>
               </div>
               <button
@@ -217,7 +222,7 @@ export function AppShell({
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="inline-block size-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
                 <span className="text-xs font-mono text-muted-foreground">
-                  CDSS AF (2026.08.26)
+                  {formatVersionLabel()}
                 </span>
               </div>
             </div>
